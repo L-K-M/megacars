@@ -1,5 +1,8 @@
 # Megacars
 
+> [!IMPORTANT]
+> LLM disclosure: This codebase was written with substantial help from large language models: AI coding agents working from the [`AGENTS.md`](AGENTS.md) brief in this repo.
+
 <p align="center">
   <img src="docs/images/title.png" alt="Megacars title screen" width="800">
 </p>
@@ -21,6 +24,8 @@
   <img src="https://img.shields.io/badge/TypeScript-Three.js-informational.svg" alt="TypeScript + Three.js">
   <img src="https://img.shields.io/badge/node-%3E%3D24-green.svg" alt="Node 24+">
 </p>
+
+**Latest release:** v<!-- version -->0.10.0<!-- /version --> · [Download](https://github.com/L-K-M/megacars/releases/latest)
 
 Megacars is a top-down combat racer inspired by the Amiga classic Super Cars
 II. It is 3D rendered at a low internal resolution (~360 lines) with a
@@ -1171,7 +1176,7 @@ restart.
 - `src/shared/net` – protocol, binary snapshots, client-side prediction
   (`predictor.ts`) and the client's race clock (`netRace.ts`).
 
-## Licence
+## License
 
 The Megacars source code is released under the [MIT licence](LICENSE).
 You may use, copy, modify, merge, publish, distribute, sublicense and sell
