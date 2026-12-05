@@ -7,8 +7,8 @@ them. The README's "Native builds" section is the user-facing documentation; thi
 
 ## Status (2026-12-05)
 
-All work is on the branch `native-builds`, in pull request L-K-M/megacars#1 into this fork's `main`. Nothing goes upstream to
-Fidreus/megacars unless the owner asks for it.
+The work was merged into this fork's `main` through pull request L-K-M/megacars#1 (merge commit 7d3682f). Nothing
+goes upstream to Fidreus/megacars unless the owner asks for it.
 
 Done and verified:
 
@@ -46,10 +46,10 @@ Done and verified:
 
 ## Next steps
 
-1. **CI on L-K-M/megacars.** Actions run on this fork; the pull request's first run is 47533864996. Check that all
-   five jobs pass (they did on the earlier BigBoyDevBox fork) and fix anything that fails.
-2. **Merge** the pull request into `main` once the owner agrees. After that, a `v0.10.0` tag would make the first
-   release.
+1. **CI on `main`.** The merge started a run for `main` (push trigger); check that it passes. All five jobs passed on
+   the pull request (run 47533864996).
+2. **First release.** Tag `v0.10.0` on `main` to make a GitHub release with every file (ask the owner first). Until
+   step 3 is done, the APK in it is a debug build.
 3. **Android signing key (owner's decision).** Generate one release keystore, keep a copy offline, and add the four
    Actions secrets. Every future update must use the same key. For Google Play, add an `assembleRelease` →
    `bundleRelease` (AAB) step.
