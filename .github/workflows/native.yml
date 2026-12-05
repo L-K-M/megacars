@@ -51,6 +51,10 @@ jobs:
         run: |
           if [ "$RUNNER_OS" = macOS ] && [ -n "$MACOS_CSC_LINK" ]; then
             export CSC_LINK="$MACOS_CSC_LINK" CSC_KEY_PASSWORD="$MACOS_CSC_KEY_PASSWORD"
+            # electron-builder skips signing in pull requests by default.
+            # Secrets only reach pull requests from this repository's own
+            # branches, so those are signed too and test the signing path.
+            export CSC_FOR_PULL_REQUEST=true
           else
             export CSC_IDENTITY_AUTO_DISCOVERY=false
           fi
