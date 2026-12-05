@@ -2265,8 +2265,9 @@ export class App {
     const pad = this.input.firstActivePad();
     if (pad >= 0) this.padIndex = pad;
     if (this.school) this.schoolDevice = this.touch.enabled ? 'touch' : kb.anyPressed ? 'keys' : pad >= 0 ? 'pad' : this.schoolDevice;
-    // A real keyboard or pad in a race: hide the on-screen controls.
-    if ((pad >= 0 || kb.anyPressed) && this.mode === 'race') this.touch.enabled = false;
+    // Android Back sends Escape. Pausing that way should keep touch driving active.
+    const keyboardActive = kb.anyPressed && (!ANDROID || kb.presses.some((code) => code !== 'Escape'));
+    if ((pad >= 0 || keyboardActive) && this.mode === 'race') this.touch.enabled = false;
 
     this.handleMenus(nav);
     this.updateTextBridge();
