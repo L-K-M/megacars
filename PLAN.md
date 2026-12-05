@@ -20,7 +20,7 @@ Done and verified:
 - **Desktop (Electron 45, electron-builder 26):** `desktop/main.js` serves `dist/` from a privileged `app://megacars/`
   scheme (traversal blocked; reviewed). The renderer is sandboxed. Only http(s) links go to the system browser.
   There's F11 fullscreen and a single-instance lock. Outputs: dmg and zip (arm64 and x64) on macOS, NSIS and zip on
-  Windows, AppImage and deb on Linux, all unsigned.
+  Windows, AppImage and deb on Linux. macOS builds are signed in CI (see Signing); the others are unsigned.
 - **Android (Capacitor 9):** app id `ch.lkmc.megacars`, compileSdk 37, targetSdk 36, minSdk 26. versionName and
   versionCode follow `package.json` (0.10.0 → 1000). The app runs in sensorLandscape, immersive, with the screen kept
   on and a black window.
@@ -34,9 +34,22 @@ Done and verified:
 - **CI (`.github/workflows/native.yml`):** runs on pull requests, pushes to `main` and `v*` tags. Jobs: typecheck and
   tests, the desktop matrix (macOS, Windows, Ubuntu), and the Android APK (signed release when the secrets
   `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS` and `ANDROID_KEY_PASSWORD` exist,
-  otherwise `Megacars-<version>-debug.apk`). A `v*` tag creates a GitHub release with every file.
-- **Tests:** `npm run typecheck`, `npm test` (380 tests). All CI jobs passed on the BigBoyDevBox fork (runs
-  47528694335 and 47531461443).
+  otherwise `Megacars-<version>-debug.apk`). macOS builds are signed when `MACOS_CSC_LINK` and
+  `MACOS_CSC_KEY_PASSWORD` exist. A `v*` tag creates a GitHub release with every file.
+- **Tests:** `npm run typecheck`, `npm test` (380 tests). All CI jobs passed on the pull request and on `main` after
+  the merge (runs 47534242087 and 47534283950).
+- **Signing (set up 2026-12-05, owner's decisions):**
+  - Android: one release keystore (PKCS12, RSA 4096, alias `megacars`, valid until 2056), generated on the owner's
+    Mac. The keystore and its password are in `~/megacars-signing` there; the owner keeps an offline copy. The four
+    `ANDROID_KEYSTORE*`/`ANDROID_KEY*` secrets are set on L-K-M/megacars. Certificate SHA-256:
+    `2D:6E:04:80:32:13:68:33:1E:FD:15:F7:87:B9:F3:38:FD:DD:D3:57:86:61:0B:66:BB:C7:1C:17:33:CB:9A:E1`.
+  - macOS: the owner chose the existing Apple Development certificate (`Apple Development: itunes@lkmc.ch`, team
+    293A48LC7B, SHA-1 A0F9C2C1E8BF9481D59091B67ECD3425242C4A1A, expires 2027-12-05). Its .p12 is in
+    `~/megacars-signing` and in the `MACOS_CSC_LINK`/`MACOS_CSC_KEY_PASSWORD` secrets. electron-builder signs with
+    hardened runtime and its default Electron entitlements; notarisation is skipped. A development certificate
+    can't be notarised, so Gatekeeper still blocks downloaded copies until the user chooses Open Anyway (README).
+    Checked by hand: a local build signed from the .p12 the way CI does it passes `codesign --verify --deep
+    --strict` and runs.
 - **Checked by hand:**
   - Electron on macOS: renders, no errors, the CORS round trip works against a local server.
   - Android emulator (API 36): touch, a virtual Xbox 360 pad (stick, D-pad, A, B), Back → Escape (submenu → main
@@ -46,27 +59,24 @@ Done and verified:
 
 ## Next steps
 
-1. **CI on `main`.** The merge started a run for `main` (push trigger); check that it passes. All five jobs passed on
-   the pull request (run 47533864996).
-2. **First release.** Tag `v0.10.0` on `main` to make a GitHub release with every file (ask the owner first). Until
-   step 3 is done, the APK in it is a debug build.
-3. **Android signing key (owner's decision).** Generate one release keystore, keep a copy offline, and add the four
-   Actions secrets. Every future update must use the same key. For Google Play, add an `assembleRelease` →
-   `bundleRelease` (AAB) step.
-4. **Desktop signing (owner's decision).**
-   - macOS Developer ID signing and notarisation: electron-builder `mac.identity`, `notarize`, team 293A48LC7B per the
-     machine notes.
-   - Windows Authenticode, optional.
-   - Until then, the README explains how to open the unsigned apps.
-5. **Real hardware.** Test gamepads on macOS, Windows and Linux desktop (Chromium's Gamepad API), and run the Windows
+1. **First release.** The owner approved tagging `v0.10.0` on `main` as a pre-release, after the signing change is
+   merged. Check that the APK is the signed release build and the macOS apps carry the signature.
+2. **Keys to renew and keep (owner).** Back up `~/megacars-signing` offline. Renew the Apple Development certificate
+   before 2027-12-05 and replace the two `MACOS_CSC_*` secrets. For Google Play (store account: owner's decision), add
+   an `assembleRelease` → `bundleRelease` (AAB) step.
+3. **Notarised macOS builds (owner's decision).** Gatekeeper-clean downloads need a Developer ID Application
+   certificate (only the Account Holder can create one) and an App Store Connect API key for notarisation
+   (electron-builder reads `APPLE_API_KEY`, `APPLE_API_KEY_ID`, `APPLE_API_ISSUER`). With those as secrets, swap the
+   .p12 and pass the three variables to the build step. Windows Authenticode stays optional.
+4. **Real hardware.** Test gamepads on macOS, Windows and Linux desktop (Chromium's Gamepad API), and run the Windows
    installer and the Linux AppImage/deb on real machines. Only CI builds them today.
-6. **Online play (optional).** A native build with `VITE_SERVER_ORIGIN` needs a server started with `CORS_ORIGINS`.
+5. **Online play (optional).** A native build with `VITE_SERVER_ORIGIN` needs a server started with `CORS_ORIGINS`.
    Upstream's server (megacars.yrsel.nu) does not set it. Options: run an own server, or offer the CORS change upstream
    (ask the owner first).
-7. **Keep up with upstream.** Regularly merge `upstream/main` (Fidreus) into `main` and rerun CI. Keep native changes
+6. **Keep up with upstream.** Regularly merge `upstream/main` (Fidreus) into `main` and rerun CI. Keep native changes
    small and in their own files, so merges stay easy.
-8. **Clean-up (owner).** The first fork, BigBoyDevBox/megacars, is obsolete (its PR #1 is closed); delete it.
-9. **Licensing note.** The music is CC BY-NC-SA (see `public/music/CREDITS.md`). Free distribution is fine; paid store
+7. **Clean-up (owner).** The first fork, BigBoyDevBox/megacars, is obsolete (its PR #1 is closed); delete it.
+8. **Licensing note.** The music is CC BY-NC-SA (see `public/music/CREDITS.md`). Free distribution is fine; paid store
    listings are not.
 
 ## Working notes
@@ -75,7 +85,8 @@ Done and verified:
   binary.
 - Desktop: `npm run desktop:start` (run locally), `npm run desktop:dist` (installers for this OS into `release/`).
 - Android: JDK 21 and the Android SDK. Run `npm run android:sync`, then `npm run android:apk` (debug), or
-  `cd android && ./gradlew assembleRelease` (set the `ANDROID_KEYSTORE*` variables to sign).
+  `cd android && ./gradlew assembleRelease` (set the `ANDROID_KEYSTORE*` variables to sign; the release key is in
+  `~/megacars-signing`).
 - Emulator tests on this Mac:
   - AVD `cr-api36`, booted with
     `$ANDROID_HOME/emulator/emulator -avd cr-api36 -no-window -no-audio -no-boot-anim -no-snapshot-save &`.

@@ -40,10 +40,21 @@ jobs:
       # did not already do it.
       - run: node scripts/electronInstall.ts
       - run: npm run build:native
-      - run: npx electron-builder --publish never
+      # macOS builds are signed when the MACOS_CSC_LINK (base64 .p12) and
+      # MACOS_CSC_KEY_PASSWORD secrets exist (see the README); everything
+      # else, and macOS without the secrets, stays unsigned.
+      - name: Build the installers
+        shell: bash
         env:
-          # Unsigned macOS builds, even where a signing identity exists.
-          CSC_IDENTITY_AUTO_DISCOVERY: false
+          MACOS_CSC_LINK: ${{ secrets.MACOS_CSC_LINK }}
+          MACOS_CSC_KEY_PASSWORD: ${{ secrets.MACOS_CSC_KEY_PASSWORD }}
+        run: |
+          if [ "$RUNNER_OS" = macOS ] && [ -n "$MACOS_CSC_LINK" ]; then
+            export CSC_LINK="$MACOS_CSC_LINK" CSC_KEY_PASSWORD="$MACOS_CSC_KEY_PASSWORD"
+          else
+            export CSC_IDENTITY_AUTO_DISCOVERY=false
+          fi
+          npx electron-builder --publish never
       - uses: actions/upload-artifact@v7
         with:
           name: megacars-desktop-${{ matrix.os }}

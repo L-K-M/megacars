@@ -116,9 +116,13 @@ per architecture on macOS, an NSIS `.exe` and a `.zip` on Windows, an
 `.AppImage` and a `.deb` on Linux. Cross-building other desktop OSes is
 not supported – build on the OS you want.
 
-**Unsigned macOS builds:** the `.dmg` and `.zip` are not signed or
-notarized. The first time you open the app, macOS flags it. Right-click
-**Megacars.app → Open → Open**, or clear the quarantine flag:
+**macOS signing:** `desktop:dist` signs the app with a code-signing
+identity from your keychain when it finds one, and leaves it unsigned
+otherwise (`CSC_IDENTITY_AUTO_DISCOVERY=false` forces an unsigned build).
+The CI builds are signed with an Apple Development certificate (team
+293A48LC7B) but not notarized, so macOS still blocks the first launch of a
+downloaded copy. Open the app once, then choose **System Settings →
+Privacy & Security → Open Anyway**, or clear the quarantine flag:
 
 ```bash
 xattr -dr com.apple.quarantine /Applications/Megacars.app
@@ -183,8 +187,10 @@ need it.
 `.github/workflows/native.yml` runs the tests and builds the desktop
 matrix (macOS, Windows, Ubuntu) and the Android APK for pull requests and
 pushes to `main`; pushing a `v*` tag attaches all installers and the APK to
-a GitHub release. macOS builds there set `CSC_IDENTITY_AUTO_DISCOVERY=false`
-and stay unsigned.
+a GitHub release. The macOS builds are signed when the repository has the
+Actions secrets `MACOS_CSC_LINK` (the certificate and private key as a
+`.p12`, `base64 < cert.p12`) and `MACOS_CSC_KEY_PASSWORD` (its password);
+without them, and on Windows and Linux, the builds stay unsigned.
 
 The Android job builds a signed release APK (`Megacars-<version>.apk`) when
 the repository has these Actions secrets: `ANDROID_KEYSTORE_BASE64` (the
