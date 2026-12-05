@@ -24,11 +24,6 @@ extraResources:
 mac:
   icon: desktop/build/icon.icns
   category: public.app-category.games
-  # Unsigned builds: there is no signing identity in this project (see the
-  # README's note about opening the app for the first time). CI sets
-  # CSC_IDENTITY_AUTO_DISCOVERY=false as well; remove this line and set up an
-  # identity to sign.
-  identity: null
   target:
     - target: dmg
       arch: [arm64, x64]
