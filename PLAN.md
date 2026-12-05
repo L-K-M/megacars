@@ -24,6 +24,8 @@ Done and verified:
 - **Android (Capacitor 9):** app id `ch.lkmc.megacars`, compileSdk 37, targetSdk 36, minSdk 26. versionName and
   versionCode follow `package.json` (0.10.0 → 1000). The app runs in sensorLandscape, immersive, with the screen kept
   on and a black window.
+  - In solo races, hold either half of the screen to steer in that direction.
+    Touch driving applies full throttle automatically and yields to the brake.
   - Controller key and motion events go to the WebView and are consumed, so B never turns into Back. The source
     check compares full source constants and leaves system keys alone.
   - Back (predictive back on SDK 36, through an `OnBackPressedCallback`) sends Escape with scan code 1, because the

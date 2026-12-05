@@ -1,7 +1,8 @@
 // On-screen touch controls for phones and tablets. The left thumb steers:
 // POINT (default) - push it the way you want to go on the screen and the car
 // turns that way by itself; SLIDE - drag sideways from wherever it lands
-// (left/right relative to the car); or two arrow buttons. The right
+// (left/right relative to the car); or two arrow buttons. On Android, hold
+// either half of the screen to steer with automatic gas. The right
 // thumb has buttons for gas, brake, drift and the weapons. With AUTO GAS on
 // (the default) the car accelerates by itself unless braking, which leaves
 // the right thumb free for the weapons. Sliding a finger from one button to
@@ -38,7 +39,7 @@ interface Touch {
   ay: number;
 }
 
-export type SteerMode = 'point' | 'slide' | 'buttons';
+export type SteerMode = 'point' | 'slide' | 'buttons' | 'sides';
 
 /** POINT steering: stick radius (UI pixels) and the share of it that is "no direction". */
 const POINT_RANGE = 34;
@@ -72,7 +73,7 @@ export class TouchControls {
   /** A touch screen has been used: show the controls. */
   enabled = false;
   gasMode: GasMode = 'thumb';
-  /** How the left thumb steers (see the top of the file). */
+  /** How touches steer (see the top of the file). */
   steerMode: SteerMode = 'point';
   /**
    * POINT steering: the direction the thumb pushes, on the screen (x right,
@@ -97,6 +98,7 @@ export class TouchControls {
   private layout: Button[] = [];
   private W = 1;
   private H = 1;
+  private weapons = true;
   private readonly toUi: (cx: number, cy: number) => [number, number];
 
   constructor(canvas: HTMLCanvasElement, toUi: (cx: number, cy: number) => [number, number]) {
@@ -104,19 +106,19 @@ export class TouchControls {
     this.enabled = matchMedia('(pointer: coarse)').matches && navigator.maxTouchPoints > 0;
     const down = (e: PointerEvent) => {
       if (e.pointerType !== 'touch' && e.pointerType !== 'pen') return;
+      const wasEnabled = this.enabled;
       this.enabled = true;
       if (!this.visible) return;
       e.preventDefault();
       canvas.setPointerCapture?.(e.pointerId);
       const [x, y] = this.toUi(e.clientX, e.clientY);
-      const hit = this.hit(x, y);
+      // After using a keyboard or pad, the buttons are hidden until this touch.
+      const hit = this.steerMode === 'sides' && !wasEnabled ? null : this.hit(x, y);
       if (hit === 'pause') {
         this.pauseTapped = true;
         return;
       }
-      // Anything on the left side that isn't a button is the steering thumb
-      // (with arrow buttons: a thumb resting between them, which still gasses).
-      const role = hit ?? this.leftThumb(x);
+      const role = hit ?? this.steeringRole(x);
       this.touches.set(e.pointerId, { role, x, y, ax: x, ay: y });
       this.update();
     };
@@ -125,7 +127,10 @@ export class TouchControls {
       if (!t) return;
       e.preventDefault();
       [t.x, t.y] = this.toUi(e.clientX, e.clientY);
-      if (t.role === 'steer' && this.steerMode === 'point') {
+      if (this.steerMode === 'sides' && (t.role === 'left' || t.role === 'right')) {
+        // A steering finger can cross the midpoint without pressing race buttons.
+        t.role = this.steeringRole(t.x);
+      } else if (t.role === 'steer' && this.steerMode === 'point') {
         // The stick's centre trails a thumb that goes past its rim, so a
         // new direction is always a short push away.
         const dx = t.x - t.ax;
@@ -141,7 +146,7 @@ export class TouchControls {
         if (t.ax - t.x > TOUCH_TUNING.range) t.ax = t.x + TOUCH_TUNING.range;
       } else {
         const hit = this.hit(t.x, t.y);
-        t.role = hit === 'pause' ? null : (hit ?? (t.role === 'left' || t.role === 'right' || t.role === 'hold' ? this.leftThumb(t.x) : null));
+        t.role = hit === 'pause' ? null : (hit ?? (t.role === 'left' || t.role === 'right' || t.role === 'hold' ? this.steeringRole(t.x) : null));
       }
       this.update();
     };
@@ -152,6 +157,7 @@ export class TouchControls {
     canvas.addEventListener('pointermove', move, { passive: false });
     canvas.addEventListener('pointerup', up);
     canvas.addEventListener('pointercancel', up);
+    canvas.addEventListener('lostpointercapture', up);
     // No long-press menus or selection on the game.
     canvas.addEventListener('contextmenu', (e) => e.preventDefault());
   }
@@ -161,8 +167,9 @@ export class TouchControls {
     return this.gasMode !== 'button';
   }
 
-  /** What a touch on the left side that misses the buttons is. */
-  private leftThumb(x: number): Role | 'steer' | null {
+  /** What a touch that misses the race buttons does. */
+  private steeringRole(x: number): Role | 'steer' | null {
+    if (this.steerMode === 'sides') return x < this.W / 2 ? 'left' : 'right';
     if (x >= this.W * 0.45) return null;
     return this.steerMode === 'buttons' ? 'hold' : 'steer';
   }
@@ -171,10 +178,8 @@ export class TouchControls {
   setVisible(on: boolean): void {
     if (on === this.visible) return;
     this.visible = on;
-    if (!on) {
-      this.touches.clear();
-      this.update();
-    }
+    if (!on) this.touches.clear();
+    this.update();
   }
 
   private hit(x: number, y: number): Role | null {
@@ -219,7 +224,7 @@ export class TouchControls {
       else if (t.role === 'left') digital -= 1;
       else if (t.role === 'right') digital += 1;
     }
-    if (this.steerMode === 'buttons') {
+    if (!this.analog) {
       this.target = Math.max(-1, Math.min(1, digital));
     } else if (this.steerMode === 'point') {
       this.target = 0; // steered from the car's state (see pointSteer)
@@ -232,7 +237,7 @@ export class TouchControls {
     }
     this.brake = brake ? 1 : 0;
     const auto = this.gasMode === 'always' || (this.gasMode === 'thumb' && thumb);
-    this.throttle = gas || (auto && !brake) ? 1 : 0;
+    this.throttle = this.visible && (gas || (auto && !brake)) ? 1 : 0;
     this.buttons = buttons;
   }
 
@@ -248,7 +253,7 @@ export class TouchControls {
    * lifting makes it worse (tested on all tracks). Call once per tick.
    */
   autoGasFor(car: { slip: number; sliding: number; surfRear: number }, driftHeld: boolean): number {
-    if (car.surfRear === Surface.Snow || car.surfRear === Surface.Ice) {
+    if (this.steerMode === 'sides' || car.surfRear === Surface.Snow || car.surfRear === Surface.Ice) {
       this.lowTicks = 0;
       return 1;
     }
@@ -286,7 +291,7 @@ export class TouchControls {
       this.steer = 0;
       return;
     }
-    if (this.steerMode === 'buttons') {
+    if (!this.analog) {
       // Digital, like keys: the simulation ramps it.
       this.steer = this.target;
       return;
@@ -298,16 +303,17 @@ export class TouchControls {
     if (Math.abs(this.steer) < 0.01 && this.target === 0) this.steer = 0;
   }
 
-  /** The steering is analog (slide, point) rather than left/right keys. */
+  /** Point and slide steering use analog values. */
   get analog(): boolean {
-    return this.steerMode !== 'buttons';
+    return this.steerMode === 'point' || this.steerMode === 'slide';
   }
 
   /** Lay the buttons out for a W x H UI (call every frame; cheap). */
-  arrange(W: number, H: number): void {
-    if (W === this.W && H === this.H && this.layout.length) return;
+  arrange(W: number, H: number, weapons = true): void {
+    if (W === this.W && H === this.H && weapons === this.weapons && this.layout.length) return;
     this.W = W;
     this.H = H;
+    this.weapons = weapons;
     const u = Math.max(0.75, Math.min(1.4, H / 360));
     const R = (v: number) => Math.round(v * u);
     const right = W - R(16);
@@ -327,9 +333,11 @@ export class TouchControls {
       b.push({ role: 'left', x: left + R(36), y: bottom - R(40), r: R(36), label: '←' });
       b.push({ role: 'right', x: left + R(124), y: bottom - R(40), r: R(36), label: '→' });
     }
-    b.push({ role: 'missile', x: right - R(36), y: bottom - R(118), r: R(24), label: 'MISSILE' });
-    b.push({ role: 'mine', x: right - R(98), y: bottom - R(this.autoGas ? 96 : 150), r: R(21), label: 'MINE' });
-    b.push({ role: 'turbo', x: right - R(this.autoGas ? 156 : 160), y: bottom - R(this.autoGas ? 70 : 96), r: R(20), label: 'TURBO' });
+    if (weapons || this.steerMode !== 'sides') {
+      b.push({ role: 'missile', x: right - R(36), y: bottom - R(118), r: R(24), label: 'MISSILE' });
+      b.push({ role: 'mine', x: right - R(98), y: bottom - R(this.autoGas ? 96 : 150), r: R(21), label: 'MINE' });
+      b.push({ role: 'turbo', x: right - R(this.autoGas ? 156 : 160), y: bottom - R(this.autoGas ? 70 : 96), r: R(20), label: 'TURBO' });
+    }
     b.push({ role: 'special', x: right - R(36), y: bottom - R(174), r: R(23), label: '' });
     b.push({ role: 'reset', x: right - R(18), y: R(118), r: R(14), label: 'RESET' });
     b.push({ role: 'pause', x: right - R(10), y: R(16), r: R(13), label: 'II' });
@@ -339,7 +347,7 @@ export class TouchControls {
   /** Re-lay out (after AUTO GAS changes). */
   relayout(): void {
     this.layout = [];
-    this.arrange(this.W, this.H);
+    this.arrange(this.W, this.H, this.weapons);
   }
 
   draw(ctx: CanvasRenderingContext2D, ammo: TouchAmmo | null, weapons: boolean): void {
@@ -385,7 +393,7 @@ export class TouchControls {
       drawText(ctx, b.label, b.x, b.y - (arrow ? 10 : count === null ? 3 : 8), { color, align: 'center', shadow: '#000', scale: arrow ? 3 : 1 });
       if (count !== null) drawText(ctx, String(count), b.x, b.y + 2, { scale: 2, color, align: 'center' });
     }
-    if (this.steerMode === 'buttons') return;
+    if (!this.analog) return;
     const steer = [...this.touches.values()].find((t) => t.role === 'steer');
     if (this.steerMode === 'point') {
       // A round stick: the knob shows the way you are pushing.
