@@ -4,11 +4,12 @@
   <img src="docs/images/title.png" alt="Megacars title screen" width="800">
 </p>
 
-> This repository is the **BigBoyDevBox fork** of
+> This repository is the **L-K-M fork** of
 > [Fidreus/megacars](https://github.com/Fidreus/megacars). On top of the
 > upstream game it adds native builds: desktop apps for macOS, Windows and
 > Linux (Electron) and an Android app (Capacitor). Everything else —
-> gameplay, the web build and the server — is unchanged.
+> gameplay, the web build and the server — works as before; the server
+> only gains opt-in CORS for the native apps (`CORS_ORIGINS`).
 
 <p align="center">
   <b>Retro top-down combat racing for the browser.</b><br>
@@ -133,7 +134,7 @@ once.
 
 ### Android (Capacitor)
 
-The app lives in `android/` (appId `io.github.bigboydevbox.megacars`,
+The app lives in `android/` (appId `ch.lkmc.megacars`,
 targetSdk 36; versionName and versionCode follow `package.json`, 0.10.0 →
 1000). It needs a JDK 21 and the Android SDK (36+) with accepted
 licenses:

@@ -1,6 +1,6 @@
 # electron-builder configuration for the Megacars desktop apps.
 # Build for the current OS with `npm run desktop:dist` (--publish never).
-appId: io.github.bigboydevbox.megacars
+appId: ch.lkmc.megacars
 productName: Megacars
 
 directories:
@@ -46,7 +46,7 @@ win:
 linux:
   icon: desktop/build/icon.png
   # The .deb needs a maintainer address (package.json's author has none).
-  maintainer: BigBoyDevBox <301872691+BigBoyDevBox@users.noreply.github.com>
+  maintainer: L-K-M <5646645+L-K-M@users.noreply.github.com>
   category: Game
   target:
     - target: AppImage

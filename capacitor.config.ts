@@ -6,7 +6,7 @@ import type { CapacitorConfig } from '@capacitor/cli';
  * point the game at a server; without it the app is fully offline.
  */
 const config: CapacitorConfig = {
-  appId: 'io.github.bigboydevbox.megacars',
+  appId: 'ch.lkmc.megacars',
   appName: 'Megacars',
   webDir: 'dist',
   backgroundColor: '#000000',

@@ -1,4 +1,4 @@
-package io.github.bigboydevbox.megacars;
+package ch.lkmc.megacars;
 
 import android.os.Build;
 import android.os.Bundle;
