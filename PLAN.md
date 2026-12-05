@@ -38,6 +38,15 @@ Done and verified:
   `MACOS_CSC_KEY_PASSWORD` exist. A `v*` tag creates a GitHub release with every file.
 - **Tests:** `npm run typecheck`, `npm test` (380 tests). All CI jobs passed on the pull request and on `main` after
   the merge (runs 47534242087 and 47534283950).
+  All five checks also passed on the [signing PR](https://github.com/L-K-M/megacars/pull/2).
+- **First release:** [v0.10.0](https://github.com/L-K-M/megacars/releases/tag/v0.10.0) was published as a
+  prerelease at signing merge commit `e308f69`. All 14 uploaded files matched the SHA-256 digests of the CI
+  artifacts. Windows, Linux and Android came from the [tag run](https://github.com/L-K-M/megacars/actions/runs/47554054946).
+  At publication, its macOS job and the [post-merge macOS job on main](https://github.com/L-K-M/megacars/actions/runs/47554026549)
+  were still queued. The macOS packages came from the [signing PR run](https://github.com/L-K-M/megacars/actions/runs/47544071451),
+  whose Git tree exactly matches the tag. The Apple silicon and Intel apps from both DMGs and ZIPs passed strict
+  code signature verification with the expected Apple Development certificate. The release APK passed
+  `apksigner` verification with the release key and its manifest is non-debuggable.
 - **Signing (set up 2026-12-05, owner's decisions):**
   - Android: one release keystore (PKCS12, RSA 4096, alias `megacars`, valid until 2056), generated on the owner's
     Mac. The keystore and its password are in `~/megacars-signing` there; the owner keeps an offline copy. The four
@@ -59,24 +68,23 @@ Done and verified:
 
 ## Next steps
 
-1. **First release.** The owner approved tagging `v0.10.0` on `main` as a pre-release, after the signing change is
-   merged. Check that the APK is the signed release build and the macOS apps carry the signature.
-2. **Keys to renew and keep (owner).** Back up `~/megacars-signing` offline. Renew the Apple Development certificate
+1. **Keys to renew and keep (owner).** Back up `~/megacars-signing` offline. Renew the Apple Development certificate
    before 2027-12-05 and replace the two `MACOS_CSC_*` secrets. For Google Play (store account: owner's decision), add
    an `assembleRelease` → `bundleRelease` (AAB) step.
-3. **Notarised macOS builds (owner's decision).** Gatekeeper-clean downloads need a Developer ID Application
+2. **Notarised macOS builds (owner's decision).** Gatekeeper-clean downloads need a Developer ID Application
    certificate (only the Account Holder can create one) and an App Store Connect API key for notarisation
    (electron-builder reads `APPLE_API_KEY`, `APPLE_API_KEY_ID`, `APPLE_API_ISSUER`). With those as secrets, swap the
    .p12 and pass the three variables to the build step. Windows Authenticode stays optional.
-4. **Real hardware.** Test gamepads on macOS, Windows and Linux desktop (Chromium's Gamepad API), and run the Windows
+3. **Real hardware.** Test gamepads on macOS, Windows and Linux desktop (Chromium's Gamepad API), and run the Windows
    installer and the Linux AppImage/deb on real machines. Only CI builds them today.
-5. **Online play (optional).** A native build with `VITE_SERVER_ORIGIN` needs a server started with `CORS_ORIGINS`.
+4. **Online play (optional).** A native build with `VITE_SERVER_ORIGIN` needs a server started with `CORS_ORIGINS`.
    Upstream's server (megacars.yrsel.nu) does not set it. Options: run an own server, or offer the CORS change upstream
    (ask the owner first).
-6. **Keep up with upstream.** Regularly merge `upstream/main` (Fidreus) into `main` and rerun CI. Keep native changes
-   small and in their own files, so merges stay easy.
-7. **Clean-up (owner).** The first fork, BigBoyDevBox/megacars, is obsolete (its PR #1 is closed); delete it.
-8. **Licensing note.** The music is CC BY-NC-SA (see `public/music/CREDITS.md`). Free distribution is fine; paid store
+5. **Keep up with upstream.** Regularly merge `upstream/main` (Fidreus) into `main` and rerun CI. Keep native changes
+   small and in their own files, so merges stay easy. As of 2026-12-05, the fork contains upstream commit
+   `acf94b0` and upstream has no new commits to merge.
+6. **Clean-up (owner).** The first fork, BigBoyDevBox/megacars, is obsolete (its PR #1 is closed); delete it.
+7. **Licensing note.** The music is CC BY-NC-SA (see `public/music/CREDITS.md`). Free distribution is fine; paid store
    listings are not.
 
 ## Working notes
