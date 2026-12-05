@@ -7,7 +7,7 @@ them. The README's "Native builds" section is the user-facing documentation; thi
 
 ## Status (2026-12-05)
 
-All work is on the branch `native-builds`, in a pull request into this fork's `main`. Nothing goes upstream to
+All work is on the branch `native-builds`, in pull request L-K-M/megacars#1 into this fork's `main`. Nothing goes upstream to
 Fidreus/megacars unless the owner asks for it.
 
 Done and verified:
@@ -46,8 +46,8 @@ Done and verified:
 
 ## Next steps
 
-1. **CI on L-K-M/megacars.** GitHub turns Actions off on new forks. Enable them in the repository settings (the
-   owner has to; BigBoyDevBox has write, not admin), then check that the pull request's run passes all five jobs.
+1. **CI on L-K-M/megacars.** Actions run on this fork; the pull request's first run is 47533864996. Check that all
+   five jobs pass (they did on the earlier BigBoyDevBox fork) and fix anything that fails.
 2. **Merge** the pull request into `main` once the owner agrees. After that, a `v0.10.0` tag would make the first
    release.
 3. **Android signing key (owner's decision).** Generate one release keystore, keep a copy offline, and add the four
@@ -65,7 +65,7 @@ Done and verified:
    (ask the owner first).
 7. **Keep up with upstream.** Regularly merge `upstream/main` (Fidreus) into `main` and rerun CI. Keep native changes
    small and in their own files, so merges stay easy.
-8. **Clean-up (owner).** The first fork, BigBoyDevBox/megacars, and its PR #1 are obsolete; close and delete them.
+8. **Clean-up (owner).** The first fork, BigBoyDevBox/megacars, is obsolete (its PR #1 is closed); delete it.
 9. **Licensing note.** The music is CC BY-NC-SA (see `public/music/CREDITS.md`). Free distribution is fine; paid store
    listings are not.
 
