@@ -1,0 +1,55 @@
+# electron-builder configuration for the Megacars desktop apps.
+# Build for the current OS with `npm run desktop:dist` (--publish never).
+appId: ch.lkmc.megacars
+productName: Megacars
+
+directories:
+  output: release
+
+# Only the main process is packed into the asar; the web build ships as
+# extraResources (desktop/main.js serves resources/dist).
+files:
+  - desktop/main.js
+  - desktop/preload.cjs
+  - desktop/build/icon.png
+
+extraResources:
+  - from: dist
+    to: dist
+  - from: LICENSE
+    to: LICENSE
+  - from: public/music/CREDITS.md
+    to: CREDITS.md
+
+mac:
+  icon: desktop/build/icon.icns
+  category: public.app-category.games
+  # Unsigned builds: there is no signing identity in this project (see the
+  # README's note about opening the app for the first time). CI sets
+  # CSC_IDENTITY_AUTO_DISCOVERY=false as well; remove this line and set up an
+  # identity to sign.
+  identity: null
+  target:
+    - target: dmg
+      arch: [arm64, x64]
+    - target: zip
+      arch: [arm64, x64]
+
+win:
+  icon: desktop/build/icon.ico
+  target:
+    - target: nsis
+      arch: [x64]
+    - target: zip
+      arch: [x64]
+
+linux:
+  icon: desktop/build/icon.png
+  # The .deb needs a maintainer address (package.json's author has none).
+  maintainer: L-K-M <5646645+L-K-M@users.noreply.github.com>
+  category: Game
+  target:
+    - target: AppImage
+      arch: [x64]
+    - target: deb
+      arch: [x64]

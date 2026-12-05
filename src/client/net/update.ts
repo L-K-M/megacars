@@ -1,6 +1,10 @@
 // Is there a newer game on the server? An installed app (PWA) has no reload
 // button, so the title screen offers the update. The main bundle's file name
 // has a content hash: if the server's differs from ours, a new build is out.
+// Native builds never check: their updates come with the app itself.
+
+import { NATIVE } from '../native.ts';
+import { apiUrl } from './server.ts';
 
 /** Our own bundle file name (empty in development). */
 const MINE = (() => {
@@ -21,7 +25,7 @@ export class UpdateCheck {
   version = '';
 
   start(): void {
-    if (!MINE) return;
+    if (NATIVE || !MINE) return;
     void this.check();
     setInterval(() => void this.check(), EVERY_MS);
     // Phones pause apps in the background: look again when we come back.
@@ -31,9 +35,9 @@ export class UpdateCheck {
   }
 
   async check(): Promise<void> {
-    if (this.available || !MINE) return;
+    if (NATIVE || this.available || !MINE) return;
     try {
-      const res = await fetch('/api/version', { cache: 'no-store' });
+      const res = await fetch(apiUrl('/api/version'), { cache: 'no-store' });
       if (!res.ok) return;
       const v = (await res.json()) as { version: string; build: string };
       if (v.build && v.build !== MINE) {

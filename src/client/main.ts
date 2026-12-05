@@ -1,5 +1,6 @@
 import { App } from './app.ts';
 import { registerMyTracks } from './editor/myTracks.ts';
+import { NATIVE } from './native.ts';
 import { readParams } from './params.ts';
 
 function fatal(err: unknown): void {
@@ -26,8 +27,9 @@ try {
 }
 
 // Installable app with offline single player (production builds only; a
-// service worker would get in the way of the dev server's hot reload).
-if (import.meta.env.PROD && 'serviceWorker' in navigator) {
+// service worker would get in the way of the dev server's hot reload, and
+// a native app has no web server to cache from).
+if (import.meta.env.PROD && !NATIVE && 'serviceWorker' in navigator) {
   window.addEventListener('load', () => {
     // Named after this build, so every deploy installs a fresh offline copy.
     const build = new URL(import.meta.url).pathname.split('/').pop() ?? '';

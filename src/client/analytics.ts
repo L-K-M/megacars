@@ -4,6 +4,8 @@
 // page load groups the reports. Nothing is sent with Do Not Track or Global
 // Privacy Control on.
 
+import { apiUrl } from './net/server.ts';
+
 const enabled =
   typeof document !== 'undefined' &&
   navigator.doNotTrack !== '1' &&
@@ -17,7 +19,7 @@ let races = 0;
 function send(body: Record<string, unknown>): void {
   if (!enabled) return;
   try {
-    navigator.sendBeacon('/api/event', JSON.stringify({ sid, ...body }));
+    navigator.sendBeacon(apiUrl('/api/event'), JSON.stringify({ sid, ...body }));
   } catch {
     // Offline or blocked: the game doesn't care.
   }

@@ -6,3 +6,5 @@ dist/
 coverage/
 screenshots/
 data/
+release/
+.scratch/

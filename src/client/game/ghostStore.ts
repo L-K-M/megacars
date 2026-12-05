@@ -8,6 +8,7 @@ import { SIM_VERSION } from '../../shared/config/constants.ts';
 import { DEFAULT_TUNING } from '../../shared/config/tuning.ts';
 import { checkGhost, extractBestLap, type GhostLap } from '../../shared/game/ghost.ts';
 import { REPLAY_ID, type RecordEntry, type StoredReplay } from '../../shared/game/records.ts';
+import { apiUrl } from '../net/server.ts';
 
 const DB = 'megacars-ghosts';
 const STORE = 'laps';
@@ -122,7 +123,7 @@ export async function loadWorldGhost(e: RecordEntry, boardKey: string): Promise<
   if (hit) return hit;
   let rep: StoredReplay;
   try {
-    const res = await fetch(`/api/records/replay/${e.id}`);
+    const res = await fetch(apiUrl(`/api/records/replay/${e.id}`));
     if (!res.ok) return res.status === 404 ? 'no replay' : 'offline';
     rep = (await res.json()) as StoredReplay;
   } catch {

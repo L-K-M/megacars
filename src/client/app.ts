@@ -65,6 +65,7 @@ import { BannerQueue } from './ui/banners.ts';
 import { cleanName, PROTOCOL_VERSION } from '../shared/net/protocol.ts';
 import { VERSION } from './version.ts';
 import { UpdateCheck } from './net/update.ts';
+import { shareOrigin } from './net/server.ts';
 import { InputManager, type LocalPlayerInput } from './input/inputManager.ts';
 import { Nav, type NavState } from './input/nav.ts';
 import type { Params } from './params.ts';
@@ -1229,7 +1230,7 @@ export class App {
   }
 
   private copyTrackLink(code: string): void {
-    const link = `${location.origin}/?t=${code}`;
+    const link = `${shareOrigin()}/?t=${code}`;
     const done = (ok: boolean) => {
       if (this.mode === 'editor') this.editor?.flash(ok ? 'LINK COPIED - ANYONE WITH IT CAN DRIVE THE TRACK' : 'COULD NOT COPY THE LINK');
       else this.flashMessage(ok ? 'TRACK LINK COPIED' : 'COULD NOT COPY THE LINK', 2.5);
@@ -2150,6 +2151,9 @@ export class App {
       return;
     }
     this.touch.tick(dt);
+    // A touchscreen laptop turns the touch controls on with the first touch:
+    // bigger UI pixels follow along then (idempotent, cheap).
+    this.renderer.setUiBoost(this.touch.enabled);
     this.handleKeys(dt);
     const net = this.netRace;
     let alpha: number;

@@ -1,0 +1,87 @@
+# Megacars native builds: plan and status
+
+This fork (L-K-M/megacars, forked from [Fidreus/megacars](https://github.com/Fidreus/megacars), MIT) adds native
+builds of the game: desktop apps for macOS, Windows and Linux (Electron) and an Android app (Capacitor), with
+controllers and touchscreens working everywhere. The web game, its gameplay and the server stay as upstream has
+them. The README's "Native builds" section is the user-facing documentation; this file tracks the work.
+
+## Status (2026-12-05)
+
+All work is on the branch `native-builds`, in pull request L-K-M/megacars#1 into this fork's `main`. Nothing goes upstream to
+Fidreus/megacars unless the owner asks for it.
+
+Done and verified:
+
+- **Client:** native build mode (`npm run build:native`, `VITE_NATIVE=1`) without the service worker or the update
+  check. `src/client/net/server.ts` routes API, WebSocket and share links; `VITE_SERVER_ORIGIN` points a native build
+  at a server. Offline native builds share track links to the public web game (`WEB_GAME_ORIGIN`,
+  https://megacars.yrsel.nu), since track codes carry the whole track. Touch controls also switch on with the first
+  touch on hybrid devices.
+- **Desktop (Electron 45, electron-builder 26):** `desktop/main.js` serves `dist/` from a privileged `app://megacars/`
+  scheme (traversal blocked; reviewed). The renderer is sandboxed. Only http(s) links go to the system browser.
+  There's F11 fullscreen and a single-instance lock. Outputs: dmg and zip (arm64 and x64) on macOS, NSIS and zip on
+  Windows, AppImage and deb on Linux, all unsigned.
+- **Android (Capacitor 9):** app id `ch.lkmc.megacars`, compileSdk 37, targetSdk 36, minSdk 26. versionName and
+  versionCode follow `package.json` (0.10.0 → 1000). The app runs in sensorLandscape, immersive, with the screen kept
+  on and a black window.
+  - Controller key and motion events go to the WebView and are consumed, so B never turns into Back. The source
+    check compares full source constants and leaves system keys alone.
+  - Back (predictive back on SDK 36, through an `OnBackPressedCallback`) sends Escape with scan code 1, because the
+    game reads `KeyboardEvent.code`.
+  - Release builds are minified and signed from the `ANDROID_KEYSTORE*` environment variables when those are set.
+- **Server:** opt-in CORS for native apps (`CORS_ORIGINS=app://megacars,https://localhost`, `src/server/cors.ts`);
+  unset, responses are unchanged. Only public `/api/` (not `/api/stats`), GET/HEAD/POST, content-type.
+- **CI (`.github/workflows/native.yml`):** runs on pull requests, pushes to `main` and `v*` tags. Jobs: typecheck and
+  tests, the desktop matrix (macOS, Windows, Ubuntu), and the Android APK (signed release when the secrets
+  `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS` and `ANDROID_KEY_PASSWORD` exist,
+  otherwise `Megacars-<version>-debug.apk`). A `v*` tag creates a GitHub release with every file.
+- **Tests:** `npm run typecheck`, `npm test` (380 tests). All CI jobs passed on the BigBoyDevBox fork (runs
+  47528694335 and 47531461443).
+- **Checked by hand:**
+  - Electron on macOS: renders, no errors, the CORS round trip works against a local server.
+  - Android emulator (API 36): touch, a virtual Xbox 360 pad (stick, D-pad, A, B), Back → Escape (submenu → main
+    menu; pause in a race), volume keys, and a minified, signed release build.
+- **Reviews:** three areas by helper models plus my own pass, then two independent verifiers of the fixes; both
+  verifiers had no findings.
+
+## Next steps
+
+1. **CI on L-K-M/megacars.** Actions run on this fork; the pull request's first run is 47533864996. Check that all
+   five jobs pass (they did on the earlier BigBoyDevBox fork) and fix anything that fails.
+2. **Merge** the pull request into `main` once the owner agrees. After that, a `v0.10.0` tag would make the first
+   release.
+3. **Android signing key (owner's decision).** Generate one release keystore, keep a copy offline, and add the four
+   Actions secrets. Every future update must use the same key. For Google Play, add an `assembleRelease` →
+   `bundleRelease` (AAB) step.
+4. **Desktop signing (owner's decision).**
+   - macOS Developer ID signing and notarisation: electron-builder `mac.identity`, `notarize`, team 293A48LC7B per the
+     machine notes.
+   - Windows Authenticode, optional.
+   - Until then, the README explains how to open the unsigned apps.
+5. **Real hardware.** Test gamepads on macOS, Windows and Linux desktop (Chromium's Gamepad API), and run the Windows
+   installer and the Linux AppImage/deb on real machines. Only CI builds them today.
+6. **Online play (optional).** A native build with `VITE_SERVER_ORIGIN` needs a server started with `CORS_ORIGINS`.
+   Upstream's server (megacars.yrsel.nu) does not set it. Options: run an own server, or offer the CORS change upstream
+   (ask the owner first).
+7. **Keep up with upstream.** Regularly merge `upstream/main` (Fidreus) into `main` and rerun CI. Keep native changes
+   small and in their own files, so merges stay easy.
+8. **Clean-up (owner).** The first fork, BigBoyDevBox/megacars, is obsolete (its PR #1 is closed); delete it.
+9. **Licensing note.** The music is CC BY-NC-SA (see `public/music/CREDITS.md`). Free distribution is fine; paid store
+   listings are not.
+
+## Working notes
+
+- Install: `npm ci`. npm 11 skips Electron's install script; `scripts/electronInstall.ts` (postinstall) fetches the
+  binary.
+- Desktop: `npm run desktop:start` (run locally), `npm run desktop:dist` (installers for this OS into `release/`).
+- Android: JDK 21 and the Android SDK. Run `npm run android:sync`, then `npm run android:apk` (debug), or
+  `cd android && ./gradlew assembleRelease` (set the `ANDROID_KEYSTORE*` variables to sign).
+- Emulator tests on this Mac:
+  - AVD `cr-api36`, booted with
+    `$ANDROID_HOME/emulator/emulator -avd cr-api36 -no-window -no-audio -no-boot-anim -no-snapshot-save &`.
+  - Gamepad: the virtual Xbox pad from L-K-M/RRSR `tools/android/vpad.c` is installed as `/data/local/tmp/vpad`
+    (needs `adb root`). Its stdin commands are `btn <code> <0|1>`, `abs <code> <value>` and `wait <ms>`.
+  - `adb shell input keyevent` sends scan code 0, so the page sees `KeyboardEvent.code` "" for those keys. Test keyboard
+    paths with the pad or real scan codes.
+- Remotes in the local checkout: `origin` = L-K-M/megacars, `upstream` = Fidreus/megacars, `bigboydevbox` = the
+  obsolete first fork.

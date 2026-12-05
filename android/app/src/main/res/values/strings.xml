@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Megacars</string>
+    <string name="title_activity_main">Megacars</string>
+    <string name="package_name">ch.lkmc.megacars</string>
+    <string name="custom_url_scheme">ch.lkmc.megacars</string>
+</resources>

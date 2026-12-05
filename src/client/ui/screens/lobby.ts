@@ -3,6 +3,7 @@
 
 import type { RoomInfo } from '../../../shared/net/protocol.ts';
 import type { ConnState } from '../../net/connection.ts';
+import { shareOrigin } from '../../net/server.ts';
 import { drawText, textWidth } from '../font.ts';
 
 /** Draws the room header and player list; returns the y where the menu goes. */
@@ -103,7 +104,7 @@ export function pingColor(ms: number): string {
 }
 
 export function inviteLink(code: string): string {
-  return `${location.origin}/?room=${code}`;
+  return `${shareOrigin()}/?room=${code}`;
 }
 
 export function connText(state: ConnState, rtt: number): { text: string; color: string } {

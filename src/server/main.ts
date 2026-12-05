@@ -9,6 +9,7 @@ import { brotliCompress, constants as zlibConstants, gzipSync } from 'node:zlib'
 import { WebSocketServer, type WebSocket } from 'ws';
 import { TICK_RATE } from '../shared/config/constants.ts';
 import { Analytics, clientIp, networkOf, parseBeacon } from './analytics.ts';
+import { corsHeaders, parseCorsOrigins } from './cors.ts';
 import { renderHtml } from './analyticsHtml.ts';
 import { formatSummary, readLog, summarize } from './analyticsStats.ts';
 import { Client, GameServer } from './gameServer.ts';
@@ -61,6 +62,8 @@ const trackCalls = new Map<string, number[]>();
 /** Page reports per address per minute. */
 const BEACON_LIMIT = 60;
 const beacons = new Map<string, number[]>();
+/** Origins of native builds allowed to call the API (see cors.ts); none by default. */
+const CORS_ORIGINS = parseCorsOrigins(process.env.CORS_ORIGINS);
 /** Development helpers (screenshot upload) are only enabled by `npm run dev`. */
 const DEV = process.env.MEGACARS_DEV === '1' || (process.env.SERVER_PORT !== undefined && process.env.NODE_ENV !== 'production');
 
@@ -107,6 +110,16 @@ function pack(file: string, tag: string): Packed {
 
 function serveStatic(req: IncomingMessage, res: ServerResponse): void {
   const url = new URL(req.url ?? '/', 'http://localhost');
+  const cors = corsHeaders(CORS_ORIGINS, req.headers.origin, url.pathname);
+  if (cors) {
+    for (const [name, value] of Object.entries(cors)) res.setHeader(name, value);
+    // The preflight before a JSON POST from a native app.
+    if (req.method === 'OPTIONS') {
+      res.writeHead(204);
+      res.end();
+      return;
+    }
+  }
   if (url.pathname === '/healthz') {
     res.writeHead(200, { 'content-type': 'text/plain' });
     res.end('ok');
@@ -290,7 +303,7 @@ function handleReplay(req: IncomingMessage, res: ServerResponse, id: string): vo
     return;
   }
   const tag = `"${id}"`;
-  const headers: Record<string, string> = { 'content-type': 'application/json', 'cache-control': 'public, max-age=31536000, immutable', etag: tag, vary: 'accept-encoding' };
+  const headers: Record<string, string> = { 'content-type': 'application/json', 'cache-control': 'public, max-age=31536000, immutable', etag: tag, vary: CORS_ORIGINS.size ? 'accept-encoding, origin' : 'accept-encoding' };
   // Daily challenge entries' races are served here too (their ids never clash).
   const text = records.replayText(id) ?? daily.replayText(id);
   if (text === null) {

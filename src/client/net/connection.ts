@@ -3,6 +3,7 @@
 // connection drops.
 
 import { MsgType, PROTOCOL_VERSION, type ClientMsg, type ServerMsg } from '../../shared/net/protocol.ts';
+import { wsUrl } from './server.ts';
 
 const TOKEN_KEY = 'megacars.token';
 
@@ -75,8 +76,7 @@ export class Connection {
   }
 
   private open(): void {
-    const proto = location.protocol === 'https:' ? 'wss' : 'ws';
-    const ws = new WebSocket(`${proto}://${location.host}/ws`);
+    const ws = new WebSocket(wsUrl());
     ws.binaryType = 'arraybuffer';
     this.ws = ws;
     this.id = -1;

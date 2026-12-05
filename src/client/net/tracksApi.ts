@@ -1,5 +1,7 @@
 // The published track list on the server: browse, publish, like, count plays.
 
+import { apiUrl } from './server.ts';
+
 export interface PublishedTrack {
   id: string;
   code: string;
@@ -25,7 +27,7 @@ const LIKED_KEY = 'megacars.liked.v1';
 
 async function call<T>(path: string, init?: RequestInit): Promise<T & { ok: boolean; error?: string }> {
   try {
-    const res = await fetch(path, { cache: 'no-store', ...init });
+    const res = await fetch(apiUrl(path), { cache: 'no-store', ...init });
     return (await res.json()) as T & { ok: boolean; error?: string };
   } catch {
     return { ok: false, error: 'offline' } as T & { ok: boolean; error?: string };

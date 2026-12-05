@@ -13,15 +13,23 @@
   "engines": {
     "node": ">=24"
   },
+  "main": "desktop/main.js",
   "scripts": {
     "dev": "concurrently -k -n vite,server -c cyan,magenta \"vite\" \"npm:dev:server\"",
     "dev:client": "vite",
     "dev:server": "SERVER_PORT=8787 MEGACARS_DEV=1 node --watch src/server/main.ts",
     "build": "vite build",
+    "build:native": "node scripts/buildNative.ts",
     "start": "node src/server/main.ts",
     "test": "vitest run",
     "test:watch": "vitest",
     "typecheck": "tsc -p tsconfig.shared.json && tsc -p tsconfig.client.json && tsc -p tsconfig.server.json",
+    "postinstall": "node scripts/electronInstall.ts",
+    "icons": "node scripts/makeIcons.ts",
+    "desktop:start": "node scripts/buildNative.ts && node scripts/electronInstall.ts && electron .",
+    "desktop:dist": "node scripts/buildNative.ts && node scripts/electronInstall.ts && electron-builder --publish never",
+    "android:sync": "node scripts/buildNative.ts && cap sync android",
+    "android:apk": "cd android && ./gradlew assembleDebug",
     "sim": "node scripts/simRace.ts",
     "soak": "node scripts/netSoak.ts",
     "track": "node scripts/checkTrack.ts",
@@ -35,10 +43,15 @@
     "ws": "^8.22.0"
   },
   "devDependencies": {
+    "@capacitor/android": "9.1.0",
+    "@capacitor/cli": "9.1.0",
+    "@capacitor/core": "9.1.0",
     "@types/node": "^26.6.5",
     "@types/three": "^0.186.0",
     "@types/ws": "^8.18.2",
     "concurrently": "^10.0.6",
+    "electron": "45.6.1",
+    "electron-builder": "26.18.0",
     "typescript": "^7.0.2",
     "vite": "^8.3.4",
     "vitest": "^5.0.3"

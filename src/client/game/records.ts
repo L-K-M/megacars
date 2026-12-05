@@ -3,6 +3,7 @@
 
 import { SIM_VERSION } from '../../shared/config/constants.ts';
 import type { Boards, RecordSubmission } from '../../shared/game/records.ts';
+import { apiUrl } from '../net/server.ts';
 
 /**
  * Per simulation version: new rules start an empty list. Older lists stay in
@@ -62,7 +63,7 @@ export function noteRace(r: LocalRecords, track: string, laps: number, ticks: nu
 
 export async function fetchBoards(): Promise<Boards | null> {
   try {
-    const res = await fetch('/api/records', { cache: 'no-store' });
+    const res = await fetch(apiUrl('/api/records'), { cache: 'no-store' });
     return res.ok ? ((await res.json()) as Boards) : null;
   } catch {
     return null;
@@ -71,7 +72,7 @@ export async function fetchBoards(): Promise<Boards | null> {
 
 export async function submitRecord(sub: RecordSubmission): Promise<{ ok: boolean; error?: string; best?: number; rank?: number }> {
   try {
-    const res = await fetch('/api/records', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(sub) });
+    const res = await fetch(apiUrl('/api/records'), { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(sub) });
     return (await res.json()) as { ok: boolean; error?: string; best?: number; rank?: number };
   } catch {
     return { ok: false, error: 'offline' };

@@ -9,6 +9,7 @@ import {
   type DailyChallenge, type DailyEntry, type DailyResult, type DailySubmission, type DailyView,
 } from '../../shared/game/daily.ts';
 import { boardKey, LEAGUE_NAMES } from '../../shared/game/leagues.ts';
+import { apiUrl } from '../net/server.ts';
 import { drawText } from '../ui/font.ts';
 import { formatTime } from '../ui/screens/hud.ts';
 import type { TimeTrialOptions } from './timeTrial.ts';
@@ -97,7 +98,7 @@ export class DailyInfo {
     if (!this.fetching) this.fetchedAt = Date.now();
     this.fetching ??= (async () => {
       try {
-        const res = await fetch('/api/daily', { cache: 'no-store' });
+        const res = await fetch(apiUrl('/api/daily'), { cache: 'no-store' });
         if (!res.ok) throw new Error(String(res.status));
         const v = (await res.json()) as DailyView;
         if (!v.ok || !v.challenge || !Array.isArray(v.board)) throw new Error('bad answer');
@@ -180,7 +181,7 @@ export class DailyInfo {
 
 export async function submitDaily(sub: DailySubmission): Promise<DailyResult> {
   try {
-    const res = await fetch('/api/daily', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(sub) });
+    const res = await fetch(apiUrl('/api/daily'), { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(sub) });
     return (await res.json()) as DailyResult;
   } catch {
     return { ok: false, error: 'offline' };

@@ -4,6 +4,13 @@
   <img src="docs/images/title.png" alt="Megacars title screen" width="800">
 </p>
 
+> This repository is the **L-K-M fork** of
+> [Fidreus/megacars](https://github.com/Fidreus/megacars). On top of the
+> upstream game it adds native builds: desktop apps for macOS, Windows and
+> Linux (Electron) and an Android app (Capacitor). Everything else —
+> gameplay, the web build and the server — works as before; the server
+> only gains opt-in CORS for the native apps (`CORS_ORIGINS`).
+
 <p align="center">
   <b>Retro top-down combat racing for the browser.</b><br>
   Drift, boost, fire missiles and drop mines – alone, in split screen or online with up to eight players.
@@ -59,6 +66,133 @@ npm test           # physics, track and drift benchmark tests
 npm run typecheck
 npm run build && npm start   # production: one server for game + WebSocket on $PORT
 ```
+
+## Native builds
+
+The same game as native apps, with the web build untouched: desktop apps
+for **macOS** (dmg, zip; arm64 + x64), **Windows** (NSIS installer, zip;
+x64) and **Linux** (AppImage, deb; x64) through Electron and
+electron-builder, and an **Android** app (APK) through Capacitor.
+Gamepads, keyboards, mice and touchscreens work everywhere; nothing about
+the gameplay changes.
+
+**Offline by default.** A native build has no web server behind it: online
+rooms, the daily challenge, world records, published tracks and the update
+check are off (they fail as gracefully as the web game does offline), and
+everything else – racing, career, editor, split screen – runs entirely on
+the device. To point a native build at a game server, build with its
+origin: `VITE_SERVER_ORIGIN=https://example.org npm run build:native`
+(routing lives in `src/client/net/server.ts`). The apps' pages come from
+`app://megacars` (desktop) and `https://localhost` (Android), so their API
+calls are cross-origin: start that server with
+`CORS_ORIGINS=app://megacars,https://localhost` (`src/server/cors.ts`).
+Without `CORS_ORIGINS` the server sends no CORS headers, as before.
+
+Track links (**SHARE**, **COPY SHARE LINK**) carry the whole track, so an
+offline native build copies them as links to the public web game,
+`https://megacars.yrsel.nu/?t=…` (`WEB_GAME_ORIGIN`); a build with
+`VITE_SERVER_ORIGIN` links to its own server.
+
+### Desktop (Electron)
+
+```bash
+npm run build:native   # Vite build of dist/ with VITE_NATIVE=1
+npm run desktop:start  # build + run the Electron app locally
+npm run desktop:dist   # build + electron-builder installers for this OS
+```
+
+The app loads from a privileged `app://megacars/` scheme (registered as
+standard, secure, fetch/stream/CORS-enabled), so ES modules, module
+workers, the AudioWorklet, the WebAssembly build of libopenmpt and
+`fetch('/music/...')` all work with no web server. The renderer is fully
+sandboxed (contextIsolation on, nodeIntegration off, sandbox on) and loads
+no remote content. The window starts at 1280×720, **F11** toggles
+fullscreen, external http(s) links open in the system browser (other
+schemes are dropped), and a second launch just focuses the first (single
+instance).
+
+`desktop:dist` writes the installers into `release/`: a `.dmg` and a `.zip`
+per architecture on macOS, an NSIS `.exe` and a `.zip` on Windows, an
+`.AppImage` and a `.deb` on Linux. Cross-building other desktop OSes is
+not supported – build on the OS you want.
+
+**Unsigned macOS builds:** the `.dmg` and `.zip` are not signed or
+notarized. The first time you open the app, macOS flags it. Right-click
+**Megacars.app → Open → Open**, or clear the quarantine flag:
+
+```bash
+xattr -dr com.apple.quarantine /Applications/Megacars.app
+```
+
+**One npm quirk:** npm 11 does not run dependency install scripts, so
+Electron's own postinstall (which downloads its binary into
+`node_modules/electron/dist`) never runs on such machines. The project's
+`postinstall` hook (and every `desktop:*` script) runs
+`scripts/electronInstall.ts` to fetch it; if `npm run desktop:start` ever
+says Electron is missing, run `node node_modules/electron/install.js`
+once.
+
+### Android (Capacitor)
+
+The app lives in `android/` (appId `ch.lkmc.megacars`,
+targetSdk 36; versionName and versionCode follow `package.json`, 0.10.0 →
+1000). It needs a JDK 21 and the Android SDK (36+) with accepted
+licenses:
+
+```bash
+export JAVA_HOME=/opt/homebrew/opt/openjdk@21/libexec/openjdk.jdk/Contents/Home   # macOS Homebrew example
+export ANDROID_HOME=$HOME/Library/Android/sdk
+
+npm run android:sync   # native build + copy into android/ (cap sync)
+npm run android:apk    # gradle assembleDebug → android/app/build/outputs/apk/debug/app-debug.apk
+```
+
+**Release signing.** `cd android && ./gradlew assembleRelease` builds a
+minified release APK, signed when these environment variables are set
+(unsigned otherwise): `ANDROID_KEYSTORE` (path to the keystore),
+`ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS` and `ANDROID_KEY_PASSWORD`.
+Keep the keystore safe and out of git (`*.jks` and `*.keystore` are
+ignored): every update must be signed with the same key.
+
+`android/local.properties` (the SDK path) is written on your machine and
+stays out of git. The game runs landscape (`sensorLandscape`) in immersive
+fullscreen – system bars hidden, a swipe shows them briefly – and the
+screen stays on while you race.
+
+- **Controllers:** gamepad and joystick buttons and axes (Android
+  `SOURCE_GAMEPAD` / `SOURCE_JOYSTICK`) are forwarded to the WebView,
+  where the game's Gamepad API reads them, and are consumed by the app: an
+  unhandled **B** button would otherwise act as Back and close the game.
+  System keys (volume, Home, Back) and keyboards keep Android's normal
+  handling. The phone's own **Back** gesture/button sends an **Escape**
+  keypress to the page (pause, back out of menus), exactly like Esc on a
+  keyboard; you leave the app only through the OS.
+- **Touch:** the on-screen controls appear on phones and tablets as usual
+  (`(pointer: coarse)`), and on any other device as soon as the first
+  touch or pen input arrives – touchscreen laptops and Windows/Linux
+  tablets get them too. Mouse, keyboard and gamepad behaviour never
+  changes.
+
+The launcher icons and splash screens are generated from
+`public/icons/icon-512.png` (along with the Electron icons) by
+`npm run icons`; the generated files are committed, so building does not
+need it.
+
+### CI
+
+`.github/workflows/native.yml` runs the tests and builds the desktop
+matrix (macOS, Windows, Ubuntu) and the Android APK for pull requests and
+pushes to `main`; pushing a `v*` tag attaches all installers and the APK to
+a GitHub release. macOS builds there set `CSC_IDENTITY_AUTO_DISCOVERY=false`
+and stay unsigned.
+
+The Android job builds a signed release APK (`Megacars-<version>.apk`) when
+the repository has these Actions secrets: `ANDROID_KEYSTORE_BASE64` (the
+keystore, `base64 < release.keystore`), `ANDROID_KEYSTORE_PASSWORD`,
+`ANDROID_KEY_ALIAS` and `ANDROID_KEY_PASSWORD`. Without them it builds a
+debug APK (`Megacars-<version>-debug.apk`). Debug keys are made fresh on
+every runner, so one debug APK cannot update another: uninstall first
+(which deletes the game's saved data).
 
 ## Playing
 
