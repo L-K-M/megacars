@@ -1,6 +1,7 @@
 // How to play: the goal, the controls (as currently bound) and the tricks.
 
 import { buttonName, keysLabel, type Controls } from '../../input/bindings.ts';
+import type { SteerMode } from '../../input/touch.ts';
 import { drawText, textWidth } from '../font.ts';
 
 const ACTION_ROWS: [string, 'gas' | 'brake' | 'drift' | 'fireFront' | 'fireRear' | 'turbo' | 'special' | 'reset', string][] = [
@@ -14,10 +15,11 @@ const ACTION_ROWS: [string, 'gas' | 'brake' | 'drift' | 'fireFront' | 'fireRear'
   ['RESET CAR', 'reset', 'BACK ON THE TRACK'],
 ];
 
+const LIFT_OFF_TIP = 'LIFT OFF AND HIT THE GAS AGAIN MID-CORNER TO KICK THE TAIL OUT.';
 const TIPS = [
   'THE HIGHER YOU FINISH, THE MORE PRIZE MONEY AND POINTS.',
   'SPEND IT IN THE SHOP: ENGINE, TYRES, ARMOUR, AMMO AND REPAIRS.',
-  'LIFT OFF AND HIT THE GAS AGAIN MID-CORNER TO KICK THE TAIL OUT.',
+  LIFT_OFF_TIP,
   'HOLD A DRIFT TO CHARGE A BOOST (BLUE, ORANGE, PURPLE SPARKS), THEN STRAIGHTEN UP TO FIRE IT.',
   'TUCK IN RIGHT BEHIND A CAR TO RIDE ITS SLIPSTREAM, THEN PULL OUT AND PASS.',
   'RAIN MAKES THE ROAD SLIPPERY - BRAKE EARLIER.',
@@ -34,7 +36,7 @@ const TIPS = [
 ];
 
 /** Draws page `page` of the tips (short screens get more than one); returns the number of pages. */
-export function drawHelp(ctx: CanvasRenderingContext2D, W: number, H: number, c: Controls, touch = false, page = 0): number {
+export function drawHelp(ctx: CanvasRenderingContext2D, W: number, H: number, c: Controls, touch = false, page = 0, steerMode?: SteerMode): number {
   ctx.fillStyle = 'rgba(6,8,20,0.82)';
   ctx.fillRect(0, 0, W, H);
   let y = Math.round(H * 0.06);
@@ -44,7 +46,9 @@ export function drawHelp(ctx: CanvasRenderingContext2D, W: number, H: number, c:
   y += 18;
   if (touch) {
     // The buttons carry their own names; the key table would only get in the way.
-    for (const line of wrap('LEFT THUMB STEERS. BUTTONS: DRIFT, BRAKE, MISSILE, MINE, TURBO, AN ITEM WHEN YOU HOLD ONE, RESET, AND II TO PAUSE.', W - 16)) {
+    const steering = steerMode === 'sides' ? 'HOLD THE LEFT OR RIGHT HALF TO STEER. THE CAR ACCELERATES BY ITSELF.' : 'LEFT THUMB STEERS.';
+    const buttons = 'BUTTONS: DRIFT, BRAKE, MISSILE, MINE, TURBO, AN ITEM WHEN YOU HOLD ONE, RESET, AND II TO PAUSE.';
+    for (const line of wrap(`${steering} ${buttons}`, W - 16)) {
       drawText(ctx, line, W / 2, y, { color: '#9fd8ff', align: 'center' });
       y += 10;
     }
@@ -72,7 +76,10 @@ export function drawHelp(ctx: CanvasRenderingContext2D, W: number, H: number, c:
     y += 18;
   }
   // Long tips wrap on narrow screens; tighter lines on short ones; what still doesn't fit is left out.
-  const tips = TIPS.filter((t) => !touch || !t.startsWith('KEY ')).map((t) => wrap(`- ${t}`, W - 12));
+  const tips = TIPS.filter((t) => !touch || !t.startsWith('KEY ')).map((t) => {
+    const tip = touch && steerMode === 'sides' && t === LIFT_OFF_TIP ? 'TAP THE BRAKE MID-CORNER TO KICK THE TAIL OUT.' : t;
+    return wrap(`- ${tip}`, W - 12);
+  });
   const count = tips.reduce((n, t) => n + t.length, 0);
   const step = Math.max(9, Math.min(11, Math.floor((H - 26 - y) / count)));
   const per = Math.max(1, Math.floor((H - 26 - y) / step) + 1);

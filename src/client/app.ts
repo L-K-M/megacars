@@ -35,6 +35,7 @@ import { crateSounds } from './audio/crateSfx.ts';
 import { lockBeeps, specialSounds } from './audio/specialSfx.ts';
 import { noteCratePickups } from './ui/screens/crateHud.ts';
 import { TouchControls } from './input/touch.ts';
+import { ANDROID } from './native.ts';
 import { Haptics, PULSE } from './input/haptics.ts';
 import { feelItems } from './game/feelOptions.ts';
 import { SlowMotion } from './game/slowMotion.ts';
@@ -442,8 +443,8 @@ export class App {
     };
     this.touch = new TouchControls(canvas, this.nav.toUi);
     this.renderer.setUiBoost(this.touch.enabled);
-    this.touch.gasMode = this.settings.touchGas;
-    this.touch.steerMode = this.settings.touchSteer;
+    this.touch.gasMode = ANDROID ? 'always' : this.settings.touchGas;
+    this.touch.steerMode = ANDROID ? 'sides' : this.settings.touchSteer;
     this.input.touch = this.touch;
     this.input.touchCar = () => {
       const id = this.session?.playerCars[0];
@@ -1325,7 +1326,7 @@ export class App {
   /** The pause menu's own page: sound and camera without leaving the race. */
   private openPauseOptions(): void {
     const items: MenuItem[] = [...this.soundItems().slice(0, 4), ...this.displayItems().slice(0, 2)];
-    if (this.touch.enabled) items.push(this.touchSteerItem());
+    if (this.touch.enabled && !ANDROID) items.push(this.touchSteerItem());
     items.push({ label: () => 'BACK', select: () => (this.pauseSub = null) });
     this.pauseSub = new Menu(items, this.menuEvents);
   }
@@ -1675,14 +1676,16 @@ export class App {
 
   private controlItems(): MenuItem[] {
     const s = this.settings;
-    return [
-      {
-        label: () => 'KEYS AND GAMEPAD',
-        select: () => {
-          this.mode = 'controls';
-          this.controlsScreen.menu.index = 0;
-        },
+    const bindings: MenuItem = {
+      label: () => 'KEYS AND GAMEPAD',
+      select: () => {
+        this.mode = 'controls';
+        this.controlsScreen.menu.index = 0;
       },
+    };
+    if (ANDROID) return [bindings];
+    return [
+      bindings,
       this.touchSteerItem(),
       {
         label: () => `TOUCH GAS: ${{ thumb: 'AUTO WHILE THUMB IS DOWN', always: 'AUTO ALWAYS', button: 'GAS BUTTON' }[s.touchGas]}`,
@@ -1760,7 +1763,12 @@ export class App {
   /** How to drive with this device: touch, or the solo keyboard keys. */
   private controlsHelp(weapons: boolean): string[] {
     if (this.touch.enabled) {
-      const how = { point: 'STEER: PUSH YOUR LEFT THUMB WHERE YOU WANT TO GO', slide: 'STEER: DRAG YOUR LEFT THUMB LEFT/RIGHT', buttons: 'STEER: THE ARROW BUTTONS' }[this.touch.steerMode];
+      const how = {
+        point: 'STEER: PUSH YOUR LEFT THUMB WHERE YOU WANT TO GO',
+        slide: 'STEER: DRAG YOUR LEFT THUMB LEFT/RIGHT',
+        buttons: 'STEER: THE ARROW BUTTONS',
+        sides: 'STEER: HOLD THE LEFT OR RIGHT HALF OF THE SCREEN',
+      }[this.touch.steerMode];
       const gas = { thumb: 'GAS: ON WHILE YOUR THUMB IS DOWN', always: 'GAS: THE CAR ACCELERATES BY ITSELF', button: 'GAS: HOLD THE GAS BUTTON' }[this.touch.gasMode];
       const lines = [how, `${gas}   DRIFT: HOLD DRIFT WHILE TURNING`];
       if (weapons) lines.push('WEAPONS: THE MISSILE, MINE, TURBO AND ITEM BUTTONS');
@@ -2276,7 +2284,8 @@ export class App {
       }
     }
     const racing = this.mode === 'race' && !this.paused && !this.showingResults && this.session.playerCars.length > 0;
-    t.setVisible(t.enabled && racing);
+    // Android can switch back from a pad or keyboard on the first touch.
+    t.setVisible(racing && (ANDROID ? this.session.playerCars.length === 1 : t.enabled));
     if (t.pauseTapped) {
       t.pauseTapped = false;
       nav.pause = true;
@@ -3187,7 +3196,7 @@ export class App {
     } else if (this.mode === 'setup') {
       this.drawSetup(ctx, W, H, dt);
     } else if (this.mode === 'help') {
-      this.helpPages = drawHelp(ctx, W, H, this.controls, this.touch.enabled, this.helpPage);
+      this.helpPages = drawHelp(ctx, W, H, this.controls, this.touch.enabled, this.helpPage, this.touch.steerMode);
     } else if (this.mode === 'records') {
       this.recordsScreen.draw(ctx, W, H);
     } else if (this.mode === 'achievements') {
@@ -3332,12 +3341,17 @@ export class App {
     drawCountdown(ctx, W, w);
     if (this.touch.enabled && !split) {
       const me = w.cars[s.playerCars[0]];
-      this.touch.arrange(W, H);
+      this.touch.arrange(W, H, !!w.race.weapons);
       this.touch.highlight = this.school?.highlight() ?? [];
       if (this.touch.visible) this.touch.draw(ctx, { missiles: me.missiles, mines: me.mines, turbos: me.turbos, special: me.special }, !!w.race.weapons);
       if (this.firstRace && !this.school && w.tick < w.race.startTick + 60 * 12) {
         const gas = { thumb: 'IT GASSES WHILE YOUR THUMB IS DOWN', always: 'THE CAR ACCELERATES BY ITSELF', button: 'HOLD GAS' }[this.touch.gasMode];
-        const how = { point: 'PUSH YOUR LEFT THUMB WHERE YOU WANT TO GO', slide: 'DRAG YOUR LEFT THUMB TO STEER', buttons: 'STEER WITH THE ARROWS' }[this.touch.steerMode];
+        const how = {
+          point: 'PUSH YOUR LEFT THUMB WHERE YOU WANT TO GO',
+          slide: 'DRAG YOUR LEFT THUMB TO STEER',
+          buttons: 'STEER WITH THE ARROWS',
+          sides: 'HOLD THE LEFT OR RIGHT HALF TO STEER',
+        }[this.touch.steerMode];
         // One line if it fits, else the steering and the gas on lines of their own;
         // above the steering pad's own label (on a short screen it reaches up to here).
         const lines = textWidth(`${how} - ${gas}`) <= W - 8 ? [`${how} - ${gas}`] : [how, gas];

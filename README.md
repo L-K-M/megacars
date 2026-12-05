@@ -176,11 +176,10 @@ screen stays on while you race.
   handling. The phone's own **Back** gesture/button sends an **Escape**
   keypress to the page (pause, back out of menus), exactly like Esc on a
   keyboard; you leave the app only through the OS.
-- **Touch:** the on-screen controls appear on phones and tablets as usual
-  (`(pointer: coarse)`), and on any other device as soon as the first
-  touch or pen input arrives – touchscreen laptops and Windows/Linux
-  tablets get them too. Mouse, keyboard and gamepad behaviour never
-  changes.
+- **Touch:** in the Android app, hold the left or right half of the screen
+  to steer in that direction. The car accelerates automatically, including
+  when you lift your finger. Hold **Brake** to slow down or reverse. The
+  on-screen buttons still handle drift, weapons, reset and pause.
 
 The launcher icons and splash screens are generated from
 `public/icons/icon-512.png` (along with the Electron icons) by

@@ -3,13 +3,14 @@
 // Pure functions of a lesson, its phase and the labels, so they can be tested.
 
 import { buttonName, keysLabel, type Controls } from '../../input/bindings.ts';
+import type { GasMode, SteerMode } from '../../input/touch.ts';
 import { DRIFT_HOLD_S, LAP_BOOSTS, LAP_TARGET_S } from './lessons.ts';
 
 export type Device = 'keys' | 'pad' | 'touch';
 
 export interface TouchSetup {
-  gasMode: 'thumb' | 'always' | 'button';
-  steerMode: 'point' | 'slide' | 'buttons';
+  gasMode: GasMode;
+  steerMode: SteerMode;
 }
 
 /** The controls as the player has them, as phrases that fit after HOLD / TAP / WITH. */
@@ -28,8 +29,8 @@ export interface Labels {
 
 export function makeLabels(device: Device, c: Controls, t: TouchSetup = { gasMode: 'thumb', steerMode: 'point' }): Labels {
   if (device === 'touch') {
-    const how = { point: 'PUSH YOUR LEFT THUMB TO THE', slide: 'DRAG YOUR LEFT THUMB', buttons: 'TAP THE ARROW' }[t.steerMode];
-    const turn = (side: 'RIGHT' | 'LEFT') => `${how} ${side}`;
+    const how = { point: 'PUSH YOUR LEFT THUMB TO THE', slide: 'DRAG YOUR LEFT THUMB', buttons: 'TAP THE ARROW', sides: 'HOLD THE' }[t.steerMode];
+    const turn = (side: 'RIGHT' | 'LEFT') => `${how} ${side}${t.steerMode === 'sides' ? ' SIDE OF THE SCREEN' : ''}`;
     const gas = { thumb: 'KEEP YOUR LEFT THUMB DOWN TO ACCELERATE', always: 'THE CAR ACCELERATES BY ITSELF', button: 'HOLD THE GAS BUTTON TO ACCELERATE' }[t.gasMode];
     return { device, gas: 'THE GAS BUTTON', brake: 'THE BRAKE BUTTON', drift: 'THE DRIFT BUTTON', turnRight: turn('RIGHT'), turnLeft: turn('LEFT'), accelerate: gas, touch: true };
   }

@@ -41,7 +41,7 @@ export interface RaceSettings {
   /** Camera height (how much of the track it shows): 0 low, 1 normal, 2 high. */
   camHeight: number;
   /** Touch steering: drag the left thumb, or two arrow buttons. */
-  touchSteer: SteerMode;
+  touchSteer: Exclude<SteerMode, 'sides'>;
   /** Bumped when the default touch steering changes, so saved settings pick it up once. */
   touchRev?: number;
   /** Bumped when the default volumes change, so saved settings pick them up once. */
