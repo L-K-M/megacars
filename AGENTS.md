@@ -45,6 +45,12 @@ scripts/release.sh X.Y.Z [--push]
 Useful focused commands remain `npm run build`, `npm run desktop:start`,
 `npm run desktop:dist`, `npm run android:sync` and `npm run android:apk`.
 
+## Build installation
+
+Before wrapping up, agents must try to install the latest build on every
+available platform, verify each install where possible, and report what
+succeeded, queued, or was blocked.
+
 ## Layout
 
 - `src/shared`: simulation, tracks, physics, AI and network protocol
