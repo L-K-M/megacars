@@ -49,6 +49,13 @@ jobs:
       # did not already do it.
       - run: node scripts/electronInstall.ts
       - run: npm run build:native
+      - name: Check the iPhone app without signing
+        if: runner.os == 'macOS'
+        run: |
+          npx cap sync ios
+          xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Debug \
+            -destination 'generic/platform=iOS' -derivedDataPath "$RUNNER_TEMP/megacars-ios" \
+            CODE_SIGNING_ALLOWED=NO build
       # macOS builds are signed when the MACOS_CSC_LINK (base64 .p12) and
       # MACOS_CSC_KEY_PASSWORD secrets exist (see the README); everything
       # else, and macOS without the secrets, stays unsigned.

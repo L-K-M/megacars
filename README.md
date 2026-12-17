@@ -10,8 +10,8 @@
 > This repository is the **L-K-M fork** of
 > [Fidreus/megacars](https://github.com/Fidreus/megacars). On top of the
 > upstream game it adds native builds: desktop apps for macOS, Windows and
-> Linux (Electron) and an Android app (Capacitor). Everything else —
-> gameplay, the web build and the server — works as before; the server
+> Linux (Electron) plus Android and iPhone apps (Capacitor).
+> Gameplay and the web build work as before. The server
 > only gains opt-in CORS for the native apps (`CORS_ORIGINS`).
 
 <p align="center">
@@ -77,7 +77,7 @@ npm run build && npm start   # production: one server for game + WebSocket on $P
 The same game as native apps, with the web build untouched: desktop apps
 for **macOS** (dmg, zip; arm64 + x64), **Windows** (NSIS installer, zip;
 x64) and **Linux** (AppImage, deb; x64) through Electron and
-electron-builder, and an **Android** app (APK) through Capacitor.
+electron-builder, plus **Android** (APK) and **iPhone** apps through Capacitor.
 Gamepads, keyboards, mice and touchscreens work everywhere; nothing about
 the gameplay changes.
 
@@ -88,9 +88,11 @@ everything else – racing, career, editor, split screen – runs entirely on
 the device. To point a native build at a game server, build with its
 origin: `VITE_SERVER_ORIGIN=https://example.org npm run build:native`
 (routing lives in `src/client/net/server.ts`). The apps' pages come from
-`app://megacars` (desktop) and `https://localhost` (Android), so their API
-calls are cross-origin: start that server with
-`CORS_ORIGINS=app://megacars,https://localhost` (`src/server/cors.ts`).
+`app://megacars` (desktop), `https://localhost` (Android) and
+`capacitor://localhost` (iOS). Allow the origins you use on the server,
+for example with
+`CORS_ORIGINS=app://megacars,https://localhost,capacitor://localhost`
+(`src/server/cors.ts`).
 Without `CORS_ORIGINS` the server sends no CORS headers, as before.
 
 Track links (**SHARE**, **COPY SHARE LINK**) carry the whole track, so an
@@ -140,6 +142,38 @@ Electron's own postinstall (which downloads its binary into
 `scripts/electronInstall.ts` to fetch it; if `npm run desktop:start` ever
 says Electron is missing, run `node node_modules/electron/install.js`
 once.
+
+### iPhone (Capacitor and SwiftUI)
+
+The iPhone app uses the same offline game, tracks, music, race controls
+and save formats as Android. Saves are local to the device. In landscape,
+hold either half of the screen to steer. The car accelerates automatically.
+Swipe from the left edge to go back or pause a race. You can also use the
+on-screen Back and pause buttons. Switching apps pauses an offline race.
+
+Run `npm ci` and then `npm run ios:sync` after checkout. Repeat the sync
+after changing the game or its assets. Open `ios/App/App.xcodeproj` in
+Xcode and run the App scheme on a paired iPhone, or build from the shell.
+The project uses automatic signing for `ch.lkmc.megacars`. For a different
+development team, select your own team and an available bundle ID.
+
+Set `DEVICE` to the identifier from `xcrun devicectl list devices` and
+`DERIVED_DATA` to an absolute build directory unique to this checkout.
+
+```sh
+xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Debug \
+  -destination "platform=iOS,id=$DEVICE" -derivedDataPath "$DERIVED_DATA" \
+  -allowProvisioningUpdates -allowProvisioningDeviceRegistration build
+APP_PATH="$DERIVED_DATA/Build/Products/Debug-iphoneos/Megacars.app"
+BUNDLE_ID=ch.lkmc.megacars
+xcrun devicectl device install app --device "$DEVICE" "$APP_PATH"
+xcrun devicectl device info apps --device "$DEVICE" --bundle-id "$BUNDLE_ID"
+xcrun devicectl device process launch --device "$DEVICE" "$BUNDLE_ID"
+```
+
+The project links Capacitor from `node_modules` with Swift Package Manager.
+The iOS check on the macOS CI runner compiles for a physical device with
+signing disabled. It does not distribute an iPhone build.
 
 ### Android (Capacitor)
 
@@ -952,8 +986,8 @@ starts offline for races against the computer.
 ## Game feel
 
 **Vibration:** gamepads (dual-rumble, where the browser and controller
-support it) and Android phones (`navigator.vibrate`; iPhones lack it and get
-nothing) give short pulses for wall and car collisions, missile and mine
+support it), Android phones (`navigator.vibrate`) and the native iPhone app
+(UIKit impact feedback) give short pulses for wall and car collisions, missile and mine
 hits, getting wrecked, hard landings, turbo kicking in, picking up crates,
 the shield going up, hits bouncing off the shield, driving over oil slicks,
 and the start lights and GO. The strength follows how hard the impact was.

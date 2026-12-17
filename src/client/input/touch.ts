@@ -1,7 +1,7 @@
 // On-screen touch controls for phones and tablets. The left thumb steers:
 // POINT (default) - push it the way you want to go on the screen and the car
 // turns that way by itself; SLIDE - drag sideways from wherever it lands
-// (left/right relative to the car); or two arrow buttons. On Android, hold
+// (left/right relative to the car); or two arrow buttons. In the mobile apps, hold
 // either half of the screen to steer with automatic gas. The right
 // thumb has buttons for gas, brake, drift and the weapons. With AUTO GAS on
 // (the default) the car accelerates by itself unless braking, which leaves
