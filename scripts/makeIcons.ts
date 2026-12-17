@@ -81,17 +81,20 @@ function decodePng(bytes: Uint8Array): Rgba {
     const filter = raw[y * (stride + 1)];
     const row = y * (stride + 1) + 1;
     for (let x = 0; x < stride; x++) {
-      const i = row + x;
+      // Unfilter into the front of raw. The decoded rows have no filter
+      // byte, so the pixel above is exactly one stride back.
+      const encoded = raw[row + x];
+      const i = y * stride + x;
       const left = x >= bpp ? raw[i - bpp] : 0;
       const up = y > 0 ? raw[i - stride] : 0;
       const ul = y > 0 && x >= bpp ? raw[i - stride - bpp] : 0;
       let v: number;
       switch (filter) {
-        case 0: v = raw[i]; break;
-        case 1: v = raw[i] + left; break;
-        case 2: v = raw[i] + up; break;
-        case 3: v = raw[i] + ((left + up) >> 1); break;
-        default: v = raw[i] + paeth(left, up, ul); break;
+        case 0: v = encoded; break;
+        case 1: v = encoded + left; break;
+        case 2: v = encoded + up; break;
+        case 3: v = encoded + ((left + up) >> 1); break;
+        default: v = encoded + paeth(left, up, ul); break;
       }
       raw[i] = v & 0xff;
     }
