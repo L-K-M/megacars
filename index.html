@@ -19,7 +19,7 @@
         -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent;
       }
       /* Inside the safe area (phone notches and rounded corners get black bars). */
-      #game {
+      .game-viewport {
         position: fixed; display: block; outline: none; cursor: none; touch-action: none;
         left: env(safe-area-inset-left, 0px); right: env(safe-area-inset-right, 0px);
         top: env(safe-area-inset-top, 0px); bottom: env(safe-area-inset-bottom, 0px);
@@ -31,6 +31,7 @@
         color: #ffd84a; background: #0a0c1a; font: bold 28px/1.4 ui-monospace, Menlo, monospace; letter-spacing: 4px;
       }
       #loading small { color: #8090a8; font-size: 13px; letter-spacing: 2px; animation: blink 1s steps(2) infinite; }
+      @media (prefers-reduced-motion: reduce) { #loading small { animation: none; } }
       @keyframes blink { 50% { opacity: 0; } }
       #fatal {
         position: fixed; inset: 0; display: none; padding: 24px; color: #ff6b5e;
@@ -39,7 +40,7 @@
     </style>
   </head>
   <body>
-    <canvas id="game" tabindex="0"></canvas>
+    <canvas class="game-viewport" id="game" tabindex="0"></canvas>
     <div id="loading">MEGACARS<small>LOADING...</small></div>
     <div id="fatal"></div>
     <script type="module" src="/src/client/main.ts"></script>

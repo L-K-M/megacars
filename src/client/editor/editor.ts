@@ -150,7 +150,8 @@ export class TrackEditor {
   constructor(host: EditorHost) {
     this.host = host;
     this.canvas = document.createElement('canvas');
-    this.canvas.style.cssText = 'position:fixed;inset:0;width:100vw;height:100dvh;display:none;z-index:5;touch-action:none;cursor:crosshair;background:#10141c';
+    this.canvas.className = 'game-viewport';
+    this.canvas.style.cssText = 'display:none;z-index:5;touch-action:none;cursor:crosshair;background:#10141c';
     document.body.appendChild(this.canvas);
     this.ctx = this.canvas.getContext('2d')!;
     const c = this.canvas;

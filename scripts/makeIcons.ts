@@ -4,6 +4,7 @@
 //   desktop/build/icon.ico   - Windows (BMP entries + a 256 PNG entry)
 //   desktop/build/icon.png   - Linux window icon
 //   android/app/src/main/res/mipmap-*/ic_launcher*.png - Android
+//   ios/App/App/Assets.xcassets - iPhone icon and launch image
 // The generated files are committed, so builds don't need to run this.
 
 import { deflateSync, inflateSync } from 'node:zlib';
@@ -108,8 +109,8 @@ function decodePng(bytes: Uint8Array): Rgba {
   return { width: w, height: h, data: out };
 }
 
-/** Encodes RGBA pixels as an 8-bit RGBA PNG. */
-function encodePng(img: Rgba): Buffer {
+/** iOS app icons require RGB without an alpha channel. */
+function encodePng(img: Rgba, rgbOnly = false): Buffer {
   const chunk = (type: string, data: Buffer): Buffer => {
     const t = Buffer.from(type, 'ascii');
     const len = Buffer.alloc(4);
@@ -122,11 +123,13 @@ function encodePng(img: Rgba): Buffer {
   ihdr.writeUInt32BE(img.width, 0);
   ihdr.writeUInt32BE(img.height, 4);
   ihdr[8] = 8; // bit depth
-  ihdr[9] = 6; // RGBA
-  const raw = Buffer.alloc(img.height * (img.width * 4 + 1));
+  ihdr[9] = rgbOnly ? 2 : 6;
+  const pixels = rgbOnly ? img.data.filter((_, i) => i % 4 !== 3) : img.data;
+  const stride = img.width * (rgbOnly ? 3 : 4);
+  const raw = Buffer.alloc(img.height * (stride + 1));
   for (let y = 0; y < img.height; y++) {
     // Filter 0 (None) for every row: icons are small, size barely matters.
-    Buffer.from(img.data).copy(raw, y * (img.width * 4 + 1) + 1, y * img.width * 4, (y + 1) * img.width * 4);
+    raw.set(pixels.subarray(y * stride, (y + 1) * stride), y * (stride + 1) + 1);
   }
   return Buffer.concat([
     Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
@@ -393,4 +396,9 @@ writeIcns(`${OUT_DIR}/icon.icns`, src);
 writeIco(`${OUT_DIR}/icon.ico`, src, [16, 24, 32, 48, 64, 128, 256]);
 writeFileSync(`${OUT_DIR}/icon.png`, encodePng(resample(src, 256, 256)));
 writeAndroidIcons(src);
+const assets = 'ios/App/App/Assets.xcassets';
+if (existsSync(assets)) {
+  writeFileSync(`${assets}/AppIcon.appiconset/AppIcon.png`, encodePng(onBackground(src, 1024, 1), true));
+  writeFileSync(`${assets}/Splash.imageset/Splash.png`, encodePng(onBackground(src, 1024, 0.7), true));
+}
 console.log(`wrote ${OUT_DIR}/icon.icns, icon.ico and icon.png from ${SOURCE}`);
