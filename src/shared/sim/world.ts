@@ -134,6 +134,7 @@ export function respawnCar(car: CarState, track: Track, s: number): void {
   car.aiReverseTicks = 0;
   car.wrongWayTicks = 0;
   car.ghostTicks = 90;
+  car.scrape = 0;
   clearDriftBoost(car);
   car.draft = 0;
 }
