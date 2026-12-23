@@ -106,6 +106,8 @@ export interface CarState {
   stuckTicks: number;
   /** Ticks left without car-to-car collisions (after a respawn). */
   ghostTicks: number;
+  /** Wall contact meter, 0 = clear (sim/collision.ts WALL_COST). */
+  scrape: number;
   respawns: number;
   /** Elimination races (sim/elimination.ts): 1 = first out, 0 = still in; tick and leader lap it went out on. */
   outOrder: number;
@@ -127,7 +129,7 @@ export function createCar(id: number, x: number, z: number, heading: number): Ca
     prevButtons: 0, brakeTicks: 0, liftTicks: 60, driftArm: 0, aiDriven: 0, aiMode: 1, aiSkill: 1, aiReverseTicks: 0, aiPersona: -1, aiFoe: -1, aiAware: 0, aiReact: 0, human: 0,
     trackIdx: 0, trackS: 0, raceDist: 0, lap: 0, nextCp: 0,
     lapStartTick: 0, lastLapTicks: 0, bestLapTicks: 0, wrongWayTicks: 0, finished: 0,
-    finishTick: 0, place: id + 1, stuckTicks: 0, ghostTicks: 0, respawns: 0,
+    finishTick: 0, place: id + 1, stuckTicks: 0, ghostTicks: 0, respawns: 0, scrape: 0,
     slip: 0, latAccel: 0, longAccel: 0, surfFront: 0, surfRear: 0,
     driftCharge: 0, driftBoostTicks: 0, driftBoostLevel: 0, draft: 0,
     outOrder: 0, outTick: 0, outLap: 0,

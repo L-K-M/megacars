@@ -7,6 +7,7 @@ import type { CarTuning } from '../config/tuning.ts';
 import type { Walls } from '../track/types.ts';
 import { type CarState, updateSlideAfterImpact } from './car.ts';
 import { Ev, pushEvent, type EventBuffer } from './events.ts';
+import { DT } from '../config/constants.ts';
 import { DMath } from '../math/dmath.ts';
 
 const queryBuf = new Int32Array(128);
@@ -18,12 +19,44 @@ export const MAX_SPEED = 76;
 /** Minimum normal impact speed (m/s) that produces a WallHit/CarHit event. */
 const EVENT_IMPACT = 1.5;
 
+/**
+ * What the barrier costs. Every racer pays the same, and only while touching
+ * the wall: nothing here knows who is driving or where the car stands.
+ *
+ * A hit takes a bigger share of the speed along the wall the harder it is:
+ * wall friction grows with the normal approach speed above `hitSoft`. An
+ * over-fast entry pays in proportion to how far over the limit it was, while
+ * a brush costs next to nothing.
+ *
+ * Staying on the barrier costs more the longer it lasts. Every tick in
+ * contact raises the car's scrape meter (`CarState.scrape`), and the meter
+ * drags on the speed along the wall, up to `scrapeDecel` at `scrapeFull`. The
+ * meter cools while the car is clear, so getting off the wall wins the cheap
+ * first ticks back.
+ */
+export const WALL_COST = {
+  /** Normal approach speed (m/s) up to which a hit is only a brush. */
+  hitSoft: 3,
+  /** Extra wall friction per m/s of normal approach speed above `hitSoft`. */
+  hitGain: 0.15,
+  /** Meter points per tick in contact, and per tick clear. */
+  scrapeGain: 6,
+  scrapeCool: 1,
+  /** Meter value at which the drag is at its full strength. */
+  scrapeFull: 90,
+  /** Drag on the speed along the wall at a full meter, m/s². */
+  scrapeDecel: 16,
+} as const;
+
 export function collideCarWithWalls(car: CarState, t: CarTuning, walls: Walls, ev: EventBuffer): void {
   if (walls.count === 0) return;
   const r = t.circleR;
   let maxImpact = 0;
   let hitX = 0;
   let hitZ = 0;
+  let touched = false;
+  let wallNx = 0;
+  let wallNz = 0;
   for (let k = 0; k < 2; k++) {
     const off = k === 0 ? t.circleOffset : -t.circleOffset;
     // Two passes so a corner pinch between two walls resolves cleanly.
@@ -66,6 +99,9 @@ export function collideCarWithWalls(car: CarState, t: CarTuning, walls: Walls, e
         }
       }
       if (bestPen <= 0) break;
+      touched = true;
+      wallNx = bnx;
+      wallNz = bnz;
       car.x += bnx * bestPen;
       car.z += bnz * bestPen;
       const rx = fx * off - bnx * r;
@@ -81,6 +117,19 @@ export function collideCarWithWalls(car: CarState, t: CarTuning, walls: Walls, e
   if (maxImpact > 0) {
     updateSlideAfterImpact(car, t);
     if (maxImpact > EVENT_IMPACT) pushEvent(ev, Ev.WallHit, car.id, -1, maxImpact, hitX, hitZ);
+  }
+  if (touched) {
+    car.scrape = Math.min(WALL_COST.scrapeFull, car.scrape + WALL_COST.scrapeGain);
+    // Drag on the speed along the wall, more the longer the contact has lasted.
+    const tx = -wallNz;
+    const tz = wallNx;
+    const vt = car.vx * tx + car.vz * tz;
+    const loss = WALL_COST.scrapeDecel * (car.scrape / WALL_COST.scrapeFull) * DT;
+    const kept = vt > 0 ? Math.max(0, vt - loss) : Math.min(0, vt + loss);
+    car.vx += tx * (kept - vt);
+    car.vz += tz * (kept - vt);
+  } else if (car.scrape > 0) {
+    car.scrape = Math.max(0, car.scrape - WALL_COST.scrapeCool);
   }
 }
 
@@ -106,7 +155,8 @@ function applyImpulse(
   const vt = vcx2 * tx + vcz2 * tz;
   const rt = rx * tz - rz * tx;
   let jt = -vt / (1 / m + (rt * rt) / inertia);
-  const maxF = mu * jn;
+  // A hard hit bites: friction grows with the normal approach speed.
+  const maxF = mu * (1 + WALL_COST.hitGain * Math.max(0, -vn - WALL_COST.hitSoft)) * jn;
   jt = jt < -maxF ? -maxF : jt > maxF ? maxF : jt;
   car.vx += (tx * jt) / m;
   car.vz += (tz * jt) / m;

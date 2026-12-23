@@ -23,7 +23,7 @@ const I32: readonly CarKey[] = [
   'aiPersona', 'aiFoe', 'aiAware', 'aiReact',
   'driftArm', 'aiDriven', 'aiMode', 'aiReverseTicks', 'human', 'trackIdx', 'lap', 'nextCp', 'lapStartTick',
   'lastLapTicks', 'bestLapTicks', 'wrongWayTicks', 'finished', 'finishTick', 'place', 'stuckTicks', 'ghostTicks',
-  'respawns', 'surfFront', 'surfRear', 'missiles', 'mines', 'turbos', 'turboTicks', 'fireCool', 'mineCool',
+  'respawns', 'scrape', 'surfFront', 'surfRear', 'missiles', 'mines', 'turbos', 'turboTicks', 'fireCool', 'mineCool',
   'wreckTicks', 'hits', 'kills', 'wrecks', 'pitTicks', 'lastHitBy',
   'driftBoostTicks', 'driftBoostLevel',
   'outOrder', 'outTick', 'outLap',
