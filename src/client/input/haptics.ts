@@ -1,7 +1,7 @@
 // Vibration: short rumble pulses on gamepads and phones for the big moments.
 // Gamepads use `vibrationActuator.playEffect('dual-rumble', ...)` where the
-// browser and pad have it; phones use `navigator.vibrate` (Android only, iOS
-// has none). Everything fails silently where it is not supported.
+// browser and pad have it; phones use native iOS feedback or
+// `navigator.vibrate`. Everything fails silently where it is not supported.
 //
 // To give a new kind of simulation event a rumble, add one line to RULES:
 //   [Ev.Something]: { rumble: (e) => thump(scale(e.value, 2, 12)) },
@@ -9,6 +9,7 @@
 // `other` ('both'), or every local player ('all').
 
 import { Ev, type SimEvent } from '../../shared/sim/events.ts';
+import { vibratePhone } from '../native.ts';
 
 export interface Rumble {
   /** Low-frequency motor 0..1 (the heavy thump). */
@@ -88,7 +89,7 @@ export const browserIo: HapticsIo = {
   },
   vibrate(pattern) {
     try {
-      navigator.vibrate?.(pattern);
+      vibratePhone(pattern);
     } catch {
       // Not allowed (no tap yet) or not supported: no buzz.
     }
@@ -99,7 +100,7 @@ export const browserIo: HapticsIo = {
         const act = navigator.getGamepads?.()[i]?.vibrationActuator as { reset?: () => Promise<unknown> } | undefined;
         void act?.reset?.()?.catch?.(() => {});
       }
-      navigator.vibrate?.(0);
+      vibratePhone(0);
     } catch {
       // Nothing to stop.
     }
