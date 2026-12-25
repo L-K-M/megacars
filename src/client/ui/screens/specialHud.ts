@@ -79,6 +79,38 @@ export function drawSpecialSlot(ctx: CanvasRenderingContext2D, x: number, y: num
   }
 }
 
+// The arrow follows the missile continuously. Only its silhouette snaps to
+// 32 directions. Sample pixel centres inside the original 14 by 13 triangle
+// so the two blink colours stay exact even along diagonal edges.
+const ARROW_DIRS = 32;
+const ARROW_HALF = 10;
+const arrowTiles = new Map<number, HTMLCanvasElement>();
+
+function arrowTile(ang: number, on: boolean): HTMLCanvasElement {
+  const turn = Math.round((ang * ARROW_DIRS) / (Math.PI * 2));
+  const heading = ((turn % ARROW_DIRS) + ARROW_DIRS) % ARROW_DIRS;
+  const key = heading + (on ? ARROW_DIRS : 0);
+  const cached = arrowTiles.get(key);
+  if (cached) return cached;
+
+  const tile = document.createElement('canvas');
+  tile.width = tile.height = 2 * ARROW_HALF;
+  const ctx = tile.getContext('2d')!;
+  ctx.fillStyle = on ? '#ff4a2a' : '#ffb347';
+  const angle = (heading * Math.PI * 2) / ARROW_DIRS;
+  const cos = Math.cos(angle), sin = Math.sin(angle);
+  for (let y = 0; y < tile.height; y++) {
+    for (let x = 0; x < tile.width; x++) {
+      const dx = x + 0.5 - ARROW_HALF, dy = y + 0.5 - ARROW_HALF;
+      const across = dx * cos + dy * sin;
+      const down = dy * cos - dx * sin;
+      if (down <= 4 && Math.abs(across) * 13 <= (down + 9) * 7) ctx.fillRect(x, y, 1, 1);
+    }
+  }
+  arrowTiles.set(key, tile);
+  return tile;
+}
+
 /** Distance to the nearest homing missile locked onto car `id` (Infinity if none). */
 export function lockDistance(world: World, id: number): number {
   const car = world.cars[id];
@@ -124,16 +156,7 @@ export function drawLockWarning(ctx: CanvasRenderingContext2D, x0: number, w: nu
   const r = Math.min(w, h) * 0.3;
   const px = cx + Math.sin(ang) * r;
   const py = h / 2 - Math.cos(ang) * r;
-  ctx.save();
-  ctx.translate(Math.round(px), Math.round(py));
-  ctx.rotate(ang);
-  ctx.fillStyle = on ? '#ff4a2a' : '#ffb347';
-  ctx.beginPath();
-  ctx.moveTo(0, -9);
-  ctx.lineTo(7, 4);
-  ctx.lineTo(-7, 4);
-  ctx.closePath();
-  ctx.fill();
-  ctx.restore();
+  const tile = arrowTile(ang, on);
+  ctx.drawImage(tile, Math.round(px) - ARROW_HALF, Math.round(py) - ARROW_HALF);
   drawText(ctx, `${Math.round(best)} M`, Math.round(px), Math.round(py) + 8, { color: '#ffd0c0', align: 'center' });
 }
