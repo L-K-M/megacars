@@ -504,10 +504,11 @@ division 3, $1500 in 2, $2000 in 1), and the season summary says who won the
 duel. Older saved careers get a rival when they load.
 
 **Cars:** INTERCEPTOR (starting car), **VIPER** ($4000: +7% acceleration,
-+4% top speed, +5% grip) and **BRUTE** ($9000: +15% acceleration, +8% top
++4% top speed, +5% grip), **HAWKMOTH** ($6500: +13% acceleration, +7% top
+speed, +2% grip, −5% damage) and **BRUTE** ($9000: +15% acceleration, +8% top
 speed, +8% grip, −15% damage). Bought in the shop in every mode (including
-online); your upgrades carry over to the new car. Each model has its own
-body.
+online), cheapest first; your upgrades carry over to the new car. Each model
+has its own body.
 
 ## Championship and shop
 
@@ -524,7 +525,7 @@ P2):
 
 | Item | Effect | Price |
 |---|---|---|
-| New car | Viper / Brute (see Career) | $4000 / $9000 |
+| New car | Viper / Hawkmoth / Brute (see Career) | $4000 / $6500 / $9000 |
 | Engine level 1–3 | +8% acceleration, +4% top speed per level | $1500 / $2800 / $4500 |
 | Tires level 1–3 | +7% grip, +5% slide grip per level | $1000 / $2000 / $3200 |
 | Armor level 1–3 | −18% damage per level | $1200 / $2400 / $3800 |
@@ -859,7 +860,7 @@ Medals and achievements unlock paint jobs for the player's car. A paint job is
 a body colour plus a bold pattern in a second colour (plain, racing stripe,
 twin stripes, two-tone bonnet and roof, halves, band, chequered; they sit on
 the top of the car so they show even when the car is only a few pixels big)
-and works on all three bodies and in every league. There are 15: four free
+and works on all four bodies and in every league. There are 15: four free
 (STOCK, ICE WHITE, SUNSHINE, BRITISH GREEN), the rest tied to an achievement
 (e.g. TANGERINE: finish a race, HAZARD: wreck three cars in one race,
 CHAMPION: MEGACARS CHAMPION) or to a number of medals (3 of any colour, 5
@@ -867,7 +868,7 @@ silver or better, 3 gold). The best-looking ones are the hardest: MIDAS
 requires gold on every track in all three leagues.
 
 **PAINT SHOP** (under **PAINT & ACHIEVEMENTS** in the title menu) shows the
-three cars on a stage above the start straight in the selected paint job
+four cars on a stage above the start straight in the selected paint job
 (each in its league's look), with one tile per paint job; locked ones show
 what is required. Left/right browses, ENTER selects (saved as
 `megacars.paint.v1`). The choice applies to car 1 in all offline modes (single

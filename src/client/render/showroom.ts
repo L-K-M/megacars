@@ -1,5 +1,5 @@
-// The paint shop's stage: the three car bodies (INTERCEPTOR, VIPER, BRUTE) side
-// by side on a turntable-like carpet over the start straight, in the chosen
+// The paint shop's stage: the car bodies (INTERCEPTOR, VIPER, BRUTE, HAWKMOTH)
+// side by side on a turntable-like carpet over the start straight, in the chosen
 // paint and the league's look. Seen through the usual pixel camera, like the
 // podium.
 
@@ -14,7 +14,8 @@ import type { PixelCamera } from './pixelCamera.ts';
 
 /** Where the stage stands: this many track samples past the start line. */
 const STAGE_AT = 34;
-const SPACING = 5.2;
+/** Gap between the cars: four of them fill the width the camera shows. */
+const SPACING = 4.7;
 
 export class Showroom {
   readonly group = new THREE.Group();
@@ -34,17 +35,18 @@ export class Showroom {
     this.origin.set(track.px[i], 0, track.pz[i]);
     this.group.position.copy(this.origin);
     this.group.rotation.y = -this.yaw;
-    const carpet = new THREE.Mesh(new THREE.BoxGeometry(SPACING * 3 + 2.5, 0.08, 9), toon('#2a3042'));
+    const width = SPACING * (MODEL_STYLE.length - 1) + 4.4;
+    const carpet = new THREE.Mesh(new THREE.BoxGeometry(width, 0.08, 9), toon('#2a3042'));
     carpet.position.y = 0.05;
     carpet.receiveShadow = true;
     this.group.add(carpet);
-    const rim = new THREE.Mesh(new THREE.BoxGeometry(SPACING * 3 + 2.5, 0.1, 0.35), toon('#ffd84a'));
+    const rim = new THREE.Mesh(new THREE.BoxGeometry(width, 0.1, 0.35), toon('#ffd84a'));
     rim.position.set(0, 0.06, 4.6);
     this.group.add(rim);
     scene.add(this.group);
   }
 
-  /** Show the three cars in this paint. */
+  /** Show every car body in this paint. */
   setPaint(color: string, look: PaintLook | undefined): void {
     for (const c of this.cars) this.group.remove(c.root);
     this.cars = MODEL_STYLE.map((style, k) => {
@@ -64,7 +66,7 @@ export class Showroom {
   private layout(dt: number): void {
     this.cars.forEach((car, k) => {
       const turn = Math.PI + Math.sin(this.time * 0.7 + k * 1.3) * 0.55;
-      car.update((k - 1) * SPACING, 0.12, 0, turn, 0, 0, 0, false, 0, dt);
+      car.update((k - (this.cars.length - 1) / 2) * SPACING, 0.12, 0, turn, 0, 0, 0, false, 0, dt);
     });
   }
 
@@ -73,7 +75,7 @@ export class Showroom {
     this.layout(dt);
   }
 
-  /** Frame the stage so that the three cars fill the width. */
+  /** Frame the stage so that the cars fill the width. */
   aim(cam: PixelCamera, w: number, h: number): void {
     const aspect = w / h;
     cam.follow = true;

@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- A fourth car, the Hawkmoth ($6500), with its own body: shaker scoop, moth
+  emblem on the bonnet, ducktail spoiler and honeycomb wheels. The shop sells
+  the cars by price; saved car indices are unchanged.
+
 ## 0.10.0
 
 - Browser combat racing game with single-player modes, split screen, online

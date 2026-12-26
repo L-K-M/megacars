@@ -9,8 +9,8 @@ import type { Weather, WeatherChoice } from '../game/weather.ts';
 import type { RaceMode } from '../game/raceMode.ts';
 
 /** Bump when messages change incompatibly. Clients and server must match. */
-// The +3: tournaments and player tracks in rooms.
-export const PROTOCOL_VERSION = 3 + SIM_VERSION * 100;
+// The +4: a fourth car in the shop. An older client sells the cars in another order and has no name for it.
+export const PROTOCOL_VERSION = 4 + SIM_VERSION * 100;
 
 export const MsgType = {
   Input: 1,

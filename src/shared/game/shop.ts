@@ -20,13 +20,32 @@ export interface CarModel {
   grip: number;
   /** Damage multiplier of the bodywork. */
   armour: number;
+  /** How far up the range it stands (0..2), to match computer drivers with people. */
+  level: number;
 }
 
 export const CAR_MODELS: readonly CarModel[] = [
-  { name: 'INTERCEPTOR', price: 0, accel: 1, top: 1, grip: 1, armour: 1 },
-  { name: 'VIPER', price: 4000, accel: 1.07, top: 1.04, grip: 1.05, armour: 1 },
-  { name: 'BRUTE', price: 9000, accel: 1.15, top: 1.08, grip: 1.08, armour: 0.85 },
+  { name: 'INTERCEPTOR', price: 0, accel: 1, top: 1, grip: 1, armour: 1, level: 0 },
+  { name: 'VIPER', price: 4000, accel: 1.07, top: 1.04, grip: 1.05, armour: 1, level: 1 },
+  { name: 'BRUTE', price: 9000, accel: 1.15, top: 1.08, grip: 1.08, armour: 0.85, level: 2 },
+  // Appended: saved games and online profiles address cars by this index.
+  { name: 'HAWKMOTH', price: 6500, accel: 1.13, top: 1.07, grip: 1.02, armour: 0.95, level: 1.5 },
 ];
+
+/** The model a car index stands for. Unknown data counts as the first car. */
+export function modelOf(car: number | undefined): CarModel {
+  return CAR_MODELS[car ?? 0] ?? CAR_MODELS[0];
+}
+
+/** Model indices in the order the shop sells them (by price, then index). */
+export const CAR_ORDER: readonly number[] = Object.freeze(
+  CAR_MODELS.map((_, i) => i).sort((a, b) => CAR_MODELS[a].price - CAR_MODELS[b].price || a - b),
+);
+
+/** The next model in the shop order, or null for the dearest one. Unknown data counts as the first car. */
+export function nextCar(car: number): number | null {
+  return CAR_ORDER[Math.max(0, CAR_ORDER.indexOf(car)) + 1] ?? null;
+}
 
 /** What a car brings to the start line. */
 export interface Loadout {
@@ -75,7 +94,7 @@ export function loadoutOf(p: Loadout): Loadout {
 /** Handling for a car with these upgrades. */
 export function tuningFor(base: CarTuning, l: Loadout): CarTuning {
   const t = cloneTuning(base);
-  const m = CAR_MODELS[l.car ?? 0] ?? CAR_MODELS[0];
+  const m = modelOf(l.car);
   t.accel0 *= m.accel * (1 + 0.08 * l.engine);
   t.vTop *= m.top * (1 + 0.04 * l.engine);
   t.aGrip *= m.grip * (1 + 0.07 * l.tyres);
@@ -115,7 +134,10 @@ export function isShopItem(x: unknown): x is ShopItem {
 
 /** Cost of buying `item` once, or null when it can't be bought (maxed, nothing to repair). */
 export function priceOf(p: Loadout, item: ShopItem): number | null {
-  if (item === 'car') return CAR_MODELS[(p.car ?? 0) + 1]?.price ?? null;
+  if (item === 'car') {
+    const next = nextCar(p.car ?? 0);
+    return next === null ? null : CAR_MODELS[next].price;
+  }
   if (item === 'repair') return p.damage > 0.005 ? Math.ceil(p.damage * REPAIR_PRICE) : null;
   if ((UPGRADES as readonly string[]).includes(item)) {
     const lvl = p[item as Upgrade];
@@ -144,7 +166,7 @@ export function buy(p: Profile, item: ShopItem): string | null {
   p.money -= price;
   if (item === 'car') {
     // A new chassis: upgrades move over, the old car's damage stays behind.
-    p.car = (p.car ?? 0) + 1;
+    p.car = nextCar(p.car ?? 0)!;
     p.damage = 0;
     return null;
   }
@@ -219,7 +241,9 @@ export function aiLoadout(humanLevel: number, difficulty: number, rnd: () => num
     const lvl = Math.round(humanLevel + (difficulty - 1) * 0.7 + (rnd() - 0.5) * 1.2);
     l[u] = Math.max(0, Math.min(MAX_LEVEL, lvl));
   }
-  l.car = Math.max(0, Math.min(CAR_MODELS.length - 1, Math.round(humanLevel * 0.7 + (difficulty - 1) * 0.5 + (rnd() - 0.6))));
+  const wanted = humanLevel * 0.7 + (difficulty - 1) * 0.5 + (rnd() - 0.6);
+  const off = (car: number) => Math.abs(CAR_MODELS[car].level - wanted);
+  l.car = CAR_ORDER.reduce((best, car) => (off(car) <= off(best) ? car : best));
   return l;
 }
 
@@ -227,6 +251,6 @@ export function aiLoadout(humanLevel: number, difficulty: number, rnd: () => num
 export function averageLevel(ps: readonly Loadout[]): number {
   if (ps.length === 0) return 0;
   let sum = 0;
-  for (const p of ps) sum += (p.engine + p.tyres + p.armour + (p.car ?? 0) * 1.5) / 4;
+  for (const p of ps) sum += (p.engine + p.tyres + p.armour + modelOf(p.car).level * 1.5) / 4;
   return sum / ps.length;
 }

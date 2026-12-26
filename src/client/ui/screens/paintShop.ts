@@ -1,4 +1,4 @@
-// The paint shop: the three cars (drawn by the Showroom behind this) in the
+// The paint shop: the car bodies (drawn by the Showroom behind this) in the
 // paint under the cursor. Left/right looks through the paints, ENTER picks
 // one that is unlocked; locked ones say what unlocks them.
 
