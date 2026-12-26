@@ -106,7 +106,7 @@ import { drawStandings, ShopScreen, type ShopContext } from './ui/screens/shop.t
 import {
   humanDrivers, isOver, leader, loadCup, newChampionship, nextRaceSpec, saveCup, settleRace, standingsRows, type Championship,
 } from './game/championship.ts';
-import { buy, CAR_MODELS } from '../shared/game/shop.ts';
+import { buy, modelOf } from '../shared/game/shop.ts';
 import { DIVISIONS, endSeason, loadCareer, newCareer, saveCareer, type Career } from './game/career.ts';
 import { drawSeasonEnd } from './ui/screens/season.ts';
 import { duelText, rivalCar, rivalLine } from './game/rival.ts';
@@ -2532,7 +2532,7 @@ export class App {
     return { achieved: (id: string) => this.ach.isUnlocked(id), medals: medalTotals(this.medals).atLeast };
   }
 
-  /** The paint shop: the three cars on a stage over the start straight. */
+  /** The paint shop: the car bodies on a stage over the start straight. */
   private openPaints(): void {
     this.showAttract('paints');
     this.view.show(false);
@@ -3484,7 +3484,7 @@ export class App {
       const stars = '■'.repeat(DIVISIONS - c.division + 1) + '□'.repeat(c.division - 1);
       drawText(ctx, `DIVISION ${c.division} ${stars}   SEASON ${c.season}   TITLES ${c.titles}`, W / 2, y, { color: '#ffd84a', align: 'center' });
       y += 12;
-      drawText(ctx, `$${p.money}   ${CAR_MODELS[p.car ?? 0].name}   ENGINE ${p.engine} TYRES ${p.tyres} ARMOUR ${p.armour}   ${p.points} PTS`, W / 2, y, { color: '#9cff9c', align: 'center' });
+      drawText(ctx, `$${p.money}   ${modelOf(p.car).name}   ENGINE ${p.engine} TYRES ${p.tyres} ARMOUR ${p.armour}   ${p.points} PTS`, W / 2, y, { color: '#9cff9c', align: 'center' });
       const rl = rivalLine(c.cup, true);
       if (rl) {
         y += 12;

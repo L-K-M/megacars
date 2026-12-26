@@ -4,7 +4,7 @@
 
 import { DEFAULT_TUNING } from '../../../shared/config/tuning.ts';
 import {
-  AMMO_MAX, CAR_MODELS, defaultLoadout, MAX_LEVEL, priceOf, SPECIAL_KIND, SPECIALS, tuningFor, type Profile, type ShopItem,
+  AMMO_MAX, CAR_MODELS, CAR_ORDER, defaultLoadout, MAX_LEVEL, modelOf, nextCar, priceOf, SPECIAL_KIND, SPECIALS, tuningFor, type Profile, type ShopItem,
 } from '../../../shared/game/shop.ts';
 import { SPECIAL_NAMES } from '../../../shared/sim/specials.ts';
 import { drawText, textWidth } from '../font.ts';
@@ -103,9 +103,9 @@ export class ShopScreen {
     const price = priceOf(p, it);
     const cost = price === null ? '' : `  $${price}`;
     if (it === 'car') {
-      const now = CAR_MODELS[p.car ?? 0].name;
-      const next = CAR_MODELS[(p.car ?? 0) + 1];
-      return next ? `CAR ${now} > ${next.name}${cost}` : `CAR ${now}  BEST`;
+      const now = modelOf(p.car).name;
+      const next = nextCar(p.car ?? 0);
+      return next === null ? `CAR ${now}  BEST` : `CAR ${now} > ${CAR_MODELS[next].name}${cost}`;
     }
     if (it === 'engine' || it === 'tyres' || it === 'armour') {
       const pips = '■'.repeat(p[it]) + '□'.repeat(MAX_LEVEL - p[it]);
@@ -142,7 +142,7 @@ export class ShopScreen {
     // scaled so a maxed-out best car fills the bar.
     const t = tuningFor(DEFAULT_TUNING, p);
     const stock = tuningFor(DEFAULT_TUNING, defaultLoadout());
-    const best = tuningFor(DEFAULT_TUNING, { ...defaultLoadout(), car: CAR_MODELS.length - 1, engine: MAX_LEVEL, tyres: MAX_LEVEL, armour: MAX_LEVEL });
+    const best = tuningFor(DEFAULT_TUNING, { ...defaultLoadout(), car: CAR_ORDER[CAR_ORDER.length - 1], engine: MAX_LEVEL, tyres: MAX_LEVEL, armour: MAX_LEVEL });
     const prot = (x: typeof t) => 1.1 - x.armour;
     const stats: [string, number, number, string][] = [
       ['TOP SPEED', t.vTop / best.vTop, stock.vTop / best.vTop, `${Math.round(t.vTop * 3.6)} KM/H`],

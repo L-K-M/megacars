@@ -3,7 +3,7 @@ import { DEFAULT_TUNING } from '../config/tuning.ts';
 import { AI_SKILL } from './roster.ts';
 import { createRaceWorld } from './raceSetup.ts';
 import {
-  AMMO_MAX, buy, CAR_MODELS, defaultLoadout, newProfile, POINTS, priceOf, raceResults, REPAIR_PRICE, settle, START_MONEY, TOW_FEE, tuningFor,
+  aiLoadout, AMMO_MAX, averageLevel, buy, CAR_MODELS, CAR_ORDER, defaultLoadout, modelOf, newProfile, nextCar, POINTS, priceOf, raceResults, REPAIR_PRICE, settle, START_MONEY, TOW_FEE, tuningFor,
   UPGRADE_PRICES, type Loadout,
 } from './shop.ts';
 import { stepWorld } from '../sim/step.ts';
@@ -65,12 +65,54 @@ describe('shop', () => {
     expect(p.car).toBe(1);
     expect(p.engine).toBe(1);
     expect(p.damage).toBe(0);
+    // The next car is the Hawkmoth (index 3), then the Brute: the shop sells by price.
+    expect(priceOf(p, 'car')).toBe(CAR_MODELS[3].price);
     expect(buy(p, 'car')).toBeNull();
+    expect(p.car).toBe(3);
+    expect(priceOf(p, 'car')).toBe(CAR_MODELS[2].price);
+    expect(buy(p, 'car')).toBeNull();
+    expect(p.car).toBe(2);
+    expect(priceOf(p, 'car')).toBeNull();
     expect(buy(p, 'car')).toBe('MAXED OUT');
+    expect(p.money).toBe(20_000 - 4000 - 6500 - 9000);
     const stock = tuningFor(DEFAULT_TUNING, defaultLoadout());
     const brute = tuningFor(DEFAULT_TUNING, { ...defaultLoadout(), car: 2 });
     expect(brute.accel0).toBeGreaterThan(stock.accel0);
     expect(brute.armour).toBeLessThan(stock.armour);
+  });
+
+  it('orders the cars by price without moving the saved indices', () => {
+    expect(CAR_ORDER.map((i) => CAR_MODELS[i].name)).toEqual(['INTERCEPTOR', 'VIPER', 'HAWKMOTH', 'BRUTE']);
+    expect(CAR_MODELS.map((m) => m.name)).toEqual(['INTERCEPTOR', 'VIPER', 'BRUTE', 'HAWKMOTH']);
+    expect([0, 1, 3, 2].map((car) => nextCar(car))).toEqual([1, 3, 2, null]);
+  });
+
+  it('reads an unknown car index in an old or damaged save as the first car', () => {
+    expect(nextCar(9)).toBe(1);
+    expect(nextCar(-1)).toBe(1);
+    expect(modelOf(9).name).toBe('INTERCEPTOR');
+    expect(modelOf(undefined).name).toBe('INTERCEPTOR');
+    expect(averageLevel([{ ...defaultLoadout(), car: 9 }])).toBe(0);
+    const stock = tuningFor(DEFAULT_TUNING, defaultLoadout());
+    expect(tuningFor(DEFAULT_TUNING, { ...defaultLoadout(), car: 9 })).toEqual(stock);
+  });
+
+  it('matches the computer cars to the people', () => {
+    const maxed = { ...defaultLoadout(), engine: 3, tyres: 3, armour: 3 };
+    expect([0, 1, 3, 2].map((car) => averageLevel([{ ...maxed, car }]))).toEqual([2.25, 2.625, 2.8125, 3]);
+    // The share of each model, from evenly spread random numbers.
+    const share = (level: number, difficulty: number) => {
+      const n = [0, 0, 0, 0];
+      for (let i = 0; i < 1000; i++) n[aiLoadout(level, difficulty, () => (i + 0.5) / 1000).car!]++;
+      return n;
+    };
+    expect(share(0, 1)).toEqual([1000, 0, 0, 0]);
+    expect(share(3, 3)).toEqual([0, 0, 1000, 0]);
+    const middle = share(2, 1);
+    expect(middle[0]).toBe(0);
+    expect(middle[1]).toBeGreaterThan(300);
+    expect(middle[3]).toBeGreaterThan(300);
+    expect(middle[2]).toBeGreaterThan(0);
   });
 
   it('upgrades change the handling', () => {
