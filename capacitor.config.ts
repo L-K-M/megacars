@@ -1,15 +1,16 @@
 import type { CapacitorConfig } from '@capacitor/cli';
 
 /**
- * The Android app wraps the native Vite build (dist/, `npm run
- * android:sync`). `npm run build:native` can set VITE_SERVER_ORIGIN to
- * point the game at a server; without it the app is fully offline.
+ * The Android and iOS apps wrap the native Vite build in dist/.
+ * Set VITE_SERVER_ORIGIN to point either app at a game server. Both
+ * run offline by default.
  */
 const config: CapacitorConfig = {
   appId: 'ch.lkmc.megacars',
   appName: 'Megacars',
   webDir: 'dist',
   backgroundColor: '#000000',
+  ios: { contentInset: 'never', scrollEnabled: false, allowsLinkPreview: false },
 };
 
 export default config;
