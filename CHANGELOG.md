@@ -5,6 +5,8 @@
 - A fourth car, the Hawkmoth ($6500), with its own body: shaker scoop, moth
   emblem on the bonnet, ducktail spoiler and honeycomb wheels. The shop sells
   the cars by price; saved car indices are unchanged.
+- Linux builds add an `.rpm` for Fedora and openSUSE and a Flatpak. The menu
+  entry is now named after the app ID, so docks show the game's icon.
 
 ## 0.10.0
 

@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- AppStream metadata for software centers. desktop/afterPack.js
+     fills in the version and the date for the Flatpak. -->
+<component type="desktop-application">
+  <id>ch.lkmc.megacars</id>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>MIT</project_license>
+  <name>Megacars</name>
+  <summary>Race and fight in a top-down combat racer</summary>
+  <description>
+    <p>
+      Megacars is a combat racer seen from above, inspired by the Amiga
+      classic Super Cars II. Drift through nine tracks, fire missiles,
+      drop mines and spend the prize money on better cars.
+    </p>
+    <p>
+      Play alone or in split screen, with a keyboard or gamepads.
+    </p>
+  </description>
+  <developer id="ch.lkmc">
+    <name>L-K-M</name>
+  </developer>
+  <categories>
+    <category>Game</category>
+    <category>ArcadeGame</category>
+  </categories>
+  <url type="homepage">https://github.com/L-K-M/megacars</url>
+  <url type="bugtracker">https://github.com/L-K-M/megacars/issues</url>
+  <launchable type="desktop-id">ch.lkmc.megacars.desktop</launchable>
+  <content_rating type="oars-1.1">
+    <content_attribute id="violence-cartoon">moderate</content_attribute>
+  </content_rating>
+  <releases>
+    <release version="@VERSION@" date="@DATE@"/>
+  </releases>
+</component>

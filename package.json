@@ -13,6 +13,7 @@
   "engines": {
     "node": ">=24"
   },
+  "desktopName": "ch.lkmc.megacars.desktop",
   "main": "desktop/main.js",
   "scripts": {
     "dev": "concurrently -k -n vite,server -c cyan,magenta \"vite\" \"npm:dev:server\"",

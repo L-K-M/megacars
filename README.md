@@ -76,7 +76,7 @@ npm run build && npm start   # production: one server for game + WebSocket on $P
 
 The same game as native apps, with the web build untouched: desktop apps
 for **macOS** (dmg, zip; arm64 + x64), **Windows** (NSIS installer, zip;
-x64) and **Linux** (AppImage, deb; x64) through Electron and
+x64) and **Linux** (AppImage, deb, rpm, Flatpak; x64) through Electron and
 electron-builder, and an **Android** app (APK) through Capacitor.
 Gamepads, keyboards, mice and touchscreens work everywhere; nothing about
 the gameplay changes.
@@ -118,8 +118,24 @@ instance).
 
 `desktop:dist` writes the installers into `release/`: a `.dmg` and a `.zip`
 per architecture on macOS, an NSIS `.exe` and a `.zip` on Windows, an
-`.AppImage` and a `.deb` on Linux. Cross-building other desktop OSes is
-not supported – build on the OS you want.
+`.AppImage`, a `.deb`, an `.rpm` and a `.flatpak` on Linux. Cross-building
+other desktop OSes is not supported – build on the OS you want.
+
+**Linux packages:** install the one for your system.
+
+```bash
+sudo apt install ./megacars_*_amd64.deb                          # Debian, Ubuntu
+sudo dnf install ./megacars-*.x86_64.rpm                         # Fedora
+sudo zypper install --allow-unsigned-rpm ./megacars-*.x86_64.rpm # openSUSE
+flatpak install ./Megacars-*.flatpak                             # any other
+```
+
+Building the `.rpm` needs `rpmbuild`. The Flatpak needs `flatpak-builder`
+and three packages from Flathub: `org.freedesktop.Platform//25.08`,
+`org.freedesktop.Sdk//25.08` and `org.electronjs.Electron2.BaseApp//25.08`.
+It runs without network access; a build made with `VITE_SERVER_ORIGIN` needs
+`--share=network` in `electron-builder.yml`. `scripts/testLinuxPackages.sh`
+installs each package and checks that the game starts.
 
 **macOS signing:** `desktop:dist` signs the app with a code-signing
 identity from your keychain when it finds one, and leaves it unsigned

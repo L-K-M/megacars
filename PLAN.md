@@ -20,7 +20,7 @@ Done and verified:
 - **Desktop (Electron 45, electron-builder 26):** `desktop/main.js` serves `dist/` from a privileged `app://megacars/`
   scheme (traversal blocked; reviewed). The renderer is sandboxed. Only http(s) links go to the system browser.
   There's F11 fullscreen and a single-instance lock. Outputs: dmg and zip (arm64 and x64) on macOS, NSIS and zip on
-  Windows, AppImage and deb on Linux. macOS builds are signed in CI (see Signing); the others are unsigned.
+  Windows, AppImage, deb, rpm and Flatpak on Linux. macOS builds are signed in CI (see Signing); the others are unsigned.
 - **Android (Capacitor 9):** app id `ch.lkmc.megacars`, compileSdk 37, targetSdk 36, minSdk 26. versionName and
   versionCode follow `package.json` (0.10.0 → 1000). The app runs in sensorLandscape, immersive, with the screen kept
   on and a black window.
@@ -78,7 +78,7 @@ Done and verified:
    (electron-builder reads `APPLE_API_KEY`, `APPLE_API_KEY_ID`, `APPLE_API_ISSUER`). With those as secrets, swap the
    .p12 and pass the three variables to the build step. Windows Authenticode stays optional.
 3. **Real hardware.** Test gamepads on macOS, Windows and Linux desktop (Chromium's Gamepad API), and run the Windows
-   installer and the Linux AppImage/deb on real machines. Only CI builds them today.
+   installer and the Linux packages on real machines. CI only starts the .deb, .rpm and Flatpak on a virtual display.
 4. **Online play (optional).** A native build with `VITE_SERVER_ORIGIN` needs a server started with `CORS_ORIGINS`.
    Upstream's server (megacars.yrsel.nu) does not set it. Options: run an own server, or offer the CORS change upstream
    (ask the owner first).
