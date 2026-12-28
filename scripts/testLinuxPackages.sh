@@ -38,10 +38,21 @@ start_game() {
 IN_CONTAINER='
 xvfb=xvfb-run
 if command -v dnf >/dev/null; then xvfb=xorg-x11-server-Xvfb; fi
+# Package mirrors fail now and then: try three times. openSUSE hands out one
+# mirror per region, so after a failure its own server has to do.
 install() {
-  if command -v dnf >/dev/null; then dnf -y -q --setopt=install_weak_deps=False install "$@"
-  else zypper --non-interactive --quiet install --no-recommends --allow-unsigned-rpm "$@"
-  fi >/tmp/install.log 2>&1 || { tail -n 40 /tmp/install.log >&2; exit 1; }
+  local attempt
+  for attempt in 1 2 3; do
+    if command -v dnf >/dev/null; then dnf -y -q --setopt=install_weak_deps=False install "$@"
+    else zypper --non-interactive --quiet install --no-recommends --allow-unsigned-rpm "$@"
+    fi >/tmp/install.log 2>&1 && return
+    tail -n 40 /tmp/install.log >&2
+    ((attempt < 3)) || exit 1
+    sleep $((attempt * 15))
+    if [[ -d /etc/zypp/repos.d ]]; then
+      sed -i "s#//download\.opensuse\.org/#//downloadcontent.opensuse.org/#" /etc/zypp/repos.d/*.repo
+    fi
+  done
 }
 cat > /tmp/megacars.rpm
 install /tmp/megacars.rpm

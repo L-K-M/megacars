@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.11.0
 
 - A fourth car, the Hawkmoth ($6500), with its own body: shaker scoop, moth
   emblem on the bonnet, ducktail spoiler and honeycomb wheels. The shop sells
