@@ -35,12 +35,13 @@ import { crateSounds } from './audio/crateSfx.ts';
 import { lockBeeps, specialSounds } from './audio/specialSfx.ts';
 import { noteCratePickups } from './ui/screens/crateHud.ts';
 import { TouchControls } from './input/touch.ts';
-import { ANDROID } from './native.ts';
+import { copyLink, IOS, MOBILE } from './native.ts';
 import { Haptics, PULSE } from './input/haptics.ts';
 import { feelItems } from './game/feelOptions.ts';
 import { SlowMotion } from './game/slowMotion.ts';
 import { Podium, type PodiumEntry } from './render/podium.ts';
 import { drawPodiumUi, type PodiumTag } from './ui/screens/podium.ts';
+import { IOSMenu } from './ui/iosMenu.ts';
 import { TextBridge } from './input/textBridge.ts';
 import { drawHelp } from './ui/screens/help.ts';
 import { RecordsScreen } from './ui/screens/records.ts';
@@ -271,6 +272,7 @@ export class App {
   /** On-screen controls for phones and tablets. */
   readonly touch: TouchControls;
   private readonly textBridge: TextBridge;
+  private readonly iosMenu?: IOSMenu;
   /** The touch BACK button (UI pixels), when shown. */
   private backRect: { x: number; y: number; w: number; h: number } | null = null;
   /** Elimination: the touch button to skip to the results once every local player is out. */
@@ -366,6 +368,7 @@ export class App {
   private windowMats: THREE.MeshToonMaterial[] = [];
   /** Camera shake strength 0..1 (decays). */
   private shake = 0;
+  private readonly reducedMotion = IOS ? matchMedia('(prefers-reduced-motion: reduce)') : null;
   /** Seconds of victory fireworks left. */
   private fireworks = 0;
   private acc = 0;
@@ -443,8 +446,8 @@ export class App {
     };
     this.touch = new TouchControls(canvas, this.nav.toUi);
     this.renderer.setUiBoost(this.touch.enabled);
-    this.touch.gasMode = ANDROID ? 'always' : this.settings.touchGas;
-    this.touch.steerMode = ANDROID ? 'sides' : this.settings.touchSteer;
+    this.touch.gasMode = MOBILE ? 'always' : this.settings.touchGas;
+    this.touch.steerMode = MOBILE ? 'sides' : this.settings.touchSteer;
     this.input.touch = this.touch;
     this.input.touchCar = () => {
       const id = this.session?.playerCars[0];
@@ -458,6 +461,10 @@ export class App {
       return (cam.follow ? cam.yaw : 0) + Math.atan2(x, along);
     };
     this.textBridge = new TextBridge(canvas);
+    if (IOS) {
+      this.iosMenu = new IOSMenu(this.nav, this.textBridge);
+      canvas.setAttribute('aria-label', 'Megacars racing game');
+    }
     this.textBridge.pick = (cx, cy) => {
       const menu = this.activeMenu;
       if (!menu || !this.touch.enabled) return null;
@@ -696,7 +703,7 @@ export class App {
     // Phones only count a finished tap as a gesture (audio, fullscreen).
     window.addEventListener('pointerup', (e) => {
       unlock();
-      if (e.pointerType === 'touch') this.goFullscreen();
+      if (!IOS && e.pointerType === 'touch') this.goFullscreen();
     });
     window.addEventListener('touchend', unlock);
     // Leaving the page (another app, the tab closed, the phone locked): pause
@@ -704,16 +711,31 @@ export class App {
     // waits for RESUME; sound comes back now, or on the first tap (iPhone).
     const away = () => {
       if (this.mode === 'race' && !this.paused && !this.showingResults && !this.netRace) {
+        this.touch.setVisible(false);
+        this.haptics.stop();
         this.paused = true;
         this.pauseMenu.index = 0;
       }
       void this.audio.ctx?.suspend().catch(() => {});
     };
-    document.addEventListener('visibilitychange', () => {
-      if (document.hidden) away();
-      else if (!this.params.mute) void this.audio.ctx?.resume().catch(() => {});
-    });
+    const resumeAudio = () => {
+      if (!document.hidden && !this.params.mute) void this.audio.ctx?.resume().catch(() => {});
+    };
+    document.addEventListener('visibilitychange', () => document.hidden ? away() : resumeAudio());
     window.addEventListener('pagehide', away);
+    if (IOS) {
+      window.addEventListener('megacars-pause', away);
+      window.addEventListener('megacars-active', resumeAudio);
+      window.addEventListener('megacars-back', () => {
+        if (this.textBridge.open) this.textBridge.close();
+        else {
+          // The editor listens for Escape directly, outside the menu loop.
+          for (const type of ['keydown', 'keyup']) {
+            window.dispatchEvent(new KeyboardEvent(type, { key: 'Escape', code: 'Escape' }));
+          }
+        }
+      });
+    }
     // Drop module files anywhere to add them to the shuffle list.
     window.addEventListener('dragover', (e) => e.preventDefault());
     window.addEventListener('drop', (e) => {
@@ -1237,11 +1259,11 @@ export class App {
       else this.flashMessage(ok ? 'TRACK LINK COPIED' : 'COULD NOT COPY THE LINK', 2.5);
       if (!ok) window.prompt('Copy the track link', link);
     };
-    if (navigator.clipboard) navigator.clipboard.writeText(link).then(() => done(true), () => done(false));
-    else done(false);
+    copyLink(link).then(() => done(true), () => done(false));
   }
 
   private openEditor(def: TrackDef | null, slot: string | null): void {
+    this.iosMenu?.clear();
     this.editor ??= new TrackEditor(this.editorHost());
     this.paused = false;
     this.pauseSub = null;
@@ -1253,6 +1275,7 @@ export class App {
 
   /** Back from a test drive. */
   private backToEditor(): void {
+    this.iosMenu?.clear();
     this.testDriving = false;
     this.paused = false;
     this.pauseSub = null;
@@ -1313,7 +1336,7 @@ export class App {
       { label: () => 'GRAPHICS & CAMERA', select: () => this.openPage('GRAPHICS & CAMERA', this.displayItems(), 'M TIME OF DAY   3 CRT   4 COLOURS') },
       { label: () => 'CONTROLS', select: () => this.openPage('CONTROLS', this.controlItems()) },
       { label: () => 'PLAYER', select: () => this.openPage('PLAYER', this.playerItems(), 'YOUR NAME IN ONLINE ROOMS AND ON THE RECORD BOARDS') },
-      { label: () => 'GAME FEEL', select: () => this.openPage('GAME FEEL', feelItems(this.settings, () => saveSettings(this.settings), (on) => this.setVibration(on)), 'RUMBLE ON PADS AND ANDROID PHONES - A SLOW BEAT ON WRECKS') },
+      { label: () => 'GAME FEEL', select: () => this.openPage('GAME FEEL', feelItems(this.settings, () => saveSettings(this.settings), (on) => this.setVibration(on)), 'RUMBLE ON PADS AND PHONES - A SLOW BEAT ON WRECKS') },
     ]);
   }
 
@@ -1326,7 +1349,7 @@ export class App {
   /** The pause menu's own page: sound and camera without leaving the race. */
   private openPauseOptions(): void {
     const items: MenuItem[] = [...this.soundItems().slice(0, 4), ...this.displayItems().slice(0, 2)];
-    if (this.touch.enabled && !ANDROID) items.push(this.touchSteerItem());
+    if (this.touch.enabled && !MOBILE) items.push(this.touchSteerItem());
     items.push({ label: () => 'BACK', select: () => (this.pauseSub = null) });
     this.pauseSub = new Menu(items, this.menuEvents);
   }
@@ -1549,10 +1572,10 @@ export class App {
     const code = this.online.room?.code;
     if (!code) return;
     const link = inviteLink(code);
-    navigator.clipboard?.writeText(link).then(
+    copyLink(link).then(
       () => this.flashMessage('INVITE LINK COPIED'),
       () => this.flashMessage(link, 4),
-    ) ?? this.flashMessage(link, 4);
+    );
   }
 
   /** The current race if it is an online one. */
@@ -1683,7 +1706,7 @@ export class App {
         this.controlsScreen.menu.index = 0;
       },
     };
-    if (ANDROID) return [bindings];
+    if (MOBILE) return [bindings];
     return [
       bindings,
       this.touchSteerItem(),
@@ -1735,7 +1758,7 @@ export class App {
     const h = 15;
     const x = W - w - 4;
     const y = 4;
-    this.soundButton = { x, y, w, h };
+    this.soundButton = { x, y, w, h: IOS ? this.touchTarget : h };
     ctx.fillStyle = 'rgba(8,10,24,0.72)';
     ctx.fillRect(x, y, w, h);
     ctx.fillStyle = this.audio.muted.menu ? '#6a7488' : '#ffd84a';
@@ -2265,8 +2288,8 @@ export class App {
     const pad = this.input.firstActivePad();
     if (pad >= 0) this.padIndex = pad;
     if (this.school) this.schoolDevice = this.touch.enabled ? 'touch' : kb.anyPressed ? 'keys' : pad >= 0 ? 'pad' : this.schoolDevice;
-    // Android Back sends Escape. Pausing that way should keep touch driving active.
-    const keyboardActive = kb.anyPressed && (!ANDROID || kb.presses.some((code) => code !== 'Escape'));
+    // Native back gestures send Escape and should keep touch driving active.
+    const keyboardActive = kb.anyPressed && (!MOBILE || kb.presses.some((code) => code !== 'Escape'));
     if ((pad >= 0 || keyboardActive) && this.mode === 'race') this.touch.enabled = false;
 
     this.handleMenus(nav);
@@ -2285,8 +2308,8 @@ export class App {
       }
     }
     const racing = this.mode === 'race' && !this.paused && !this.showingResults && this.session.playerCars.length > 0;
-    // Android can switch back from a pad or keyboard on the first touch.
-    t.setVisible(racing && (ANDROID ? this.session.playerCars.length === 1 : t.enabled));
+    // Native phones can switch back from a pad or keyboard on the first touch.
+    t.setVisible(racing && (MOBILE ? this.session.playerCars.length === 1 : t.enabled));
     if (t.pauseTapped) {
       t.pauseTapped = false;
       nav.pause = true;
@@ -3004,7 +3027,7 @@ export class App {
     // Explosions and hard landings shake the view (a few pixels, decaying).
     let sx = 0;
     let sz = 0;
-    if (this.shake > 0.01) {
+    if (this.shake > 0.01 && !this.reducedMotion?.matches) {
       const a = this.shake * this.shake * 0.9;
       sx = Math.sin(this.time * 61) * a;
       sz = Math.cos(this.time * 47) * a;
@@ -3102,11 +3125,18 @@ export class App {
     this.weatherLight.thunder = 0;
   }
 
+  /** 44 points in the game's low-resolution UI coordinates. */
+  private get touchTarget(): number {
+    return Math.ceil(44 * devicePixelRatio / this.renderer.uiScale);
+  }
+
   private drawUi(dt: number): void {
     const ui = this.renderer.ui;
     const ctx = ui.begin();
     const W = ui.w;
     const H = ui.h;
+    const menu = this.activeMenu;
+    if (IOS && menu) menu.minRowHeight = this.touchTarget;
     // A new build is out (or the server said so): put the update first on the title menu.
     if (this.online.conn.outdated) this.update.available = true;
     if (this.update.available && !this.updateOffered) {
@@ -3132,7 +3162,7 @@ export class App {
         ? [`P1: ${driveKeys(c.p1)} ${keysLabel(c.p1, 'drift')} DRIFT`, `P2: ${driveKeys(c.p2)} ${keysLabel(c.p2, 'drift')} DRIFT`, 'OR GAMEPADS']
         : [`${driveKeys(c.solo)} DRIVE`, `${keysLabel(c.solo, 'drift')} DRIFT`, `${keysLabel(c.solo, 'fireFront')} MISSILE`, `${keysLabel(c.solo, 'fireRear')} MINE`, `${keysLabel(c.solo, 'turbo')} TURBO`, `${keysLabel(c.solo, 'special')} ITEM`];
       if (this.touch.enabled) {
-        drawText(ctx, fitLine(['TAP TO CHOOSE', 'TAP THE LEFT / RIGHT END OF A SETTING TO CHANGE IT'], room), W / 2, H - 11, { align: 'center', color: '#8090a8' });
+        drawText(ctx, fitLine([IOS ? 'TAP TO CHOOSE   SWIPE TO SCROLL' : 'TAP TO CHOOSE', 'TAP THE LEFT / RIGHT END OF A SETTING TO CHANGE IT'], room), W / 2, H - 11, { align: 'center', color: '#8090a8' });
       } else {
         drawText(ctx, fitLine(help, room), W / 2, H - 22, { align: 'center', color: '#c8d0dc' });
         drawText(ctx, fitLine(['ENTER SELECT', '←→ CHANGE', 'M TIME OF DAY', '3 CRT', '4 COLOURS', '5 SOUND'], room), W / 2, H - 11, { align: 'center', color: '#8090a8' });
@@ -3193,7 +3223,7 @@ export class App {
       if (this.pages.length > 1) drawText(ctx, this.pages.slice(0, -1).map((p) => p.title).join(' > '), W / 2, top - 14, { color: '#8090a8', align: 'center' });
       drawText(ctx, page.title, W / 2, top, { scale: 2, color: '#ffd84a', align: 'center' });
       page.menu.draw(ctx, W / 2, top + 30, fitScale(page.menu, top + 30, H - 30), dt, true, H - 30);
-      drawText(ctx, page.hint ?? 'ENTER SELECT   ←→ CHANGE   ESC BACK', W / 2, H - 11, { color: '#8090a8', align: 'center' });
+      drawText(ctx, page.hint ?? (IOS ? 'TAP TO SELECT   SWIPE TO SCROLL' : 'ENTER SELECT   ←→ CHANGE   ESC BACK'), W / 2, H - 11, { color: '#8090a8', align: 'center' });
     } else if (this.mode === 'setup') {
       this.drawSetup(ctx, W, H, dt);
     } else if (this.mode === 'help') {
@@ -3275,6 +3305,10 @@ export class App {
     this.banners.update(dt);
     this.banners.draw(ctx, W, Math.max(150, W - 250));
     this.drawTouchExtras(ctx, W, H);
+    if (this.iosMenu) {
+      const sound = this.mode === 'title' ? this.soundButton : null;
+      this.iosMenu.update(menu, W, H, this.backRect, sound, this.audio.muted.menu);
+    }
     ui.end();
   }
 
@@ -3290,7 +3324,7 @@ export class App {
       ctx.fillStyle = '#ffd84a';
       ctx.fillRect(r.x, r.y + r.h - 1, r.w, 1);
       drawText(ctx, '← BACK', r.x + r.w / 2, r.y + 6, { color: '#ffffff', align: 'center' });
-      this.backRect = r;
+      this.backRect = IOS ? { ...r, h: this.touchTarget } : r;
     }
     if (H > W) {
       ctx.fillStyle = 'rgba(6,8,20,0.92)';
@@ -3423,8 +3457,8 @@ export class App {
     const mx = wide ? Math.round(W * 0.36) : W / 2;
     drawText(ctx, 'SINGLE RACE', mx, top, { scale: 2, color: '#ffd84a', align: 'center' });
     this.setupMenu.draw(ctx, mx, top + 28, fitScale(this.setupMenu, top + 28, H - 24), dt, true, H - 24);
-    if (wide) this.drawTrackCard(ctx, Math.round(W * 0.7), top + 20, Math.min(170, Math.round(W * 0.26)), this.track);
-    drawText(ctx, 'ENTER SELECT   ←→ CHANGE   ESC BACK', W / 2, H - 11, { color: '#8090a8', align: 'center' });
+    if (wide) this.drawTrackCard(ctx, Math.round(W * (IOS ? 0.79 : 0.7)), top + 20, Math.min(170, Math.round(W * 0.26)), this.track);
+    drawText(ctx, IOS ? 'TAP LEFT OR RIGHT TO CHANGE   SWIPE TO SCROLL' : 'ENTER SELECT   ←→ CHANGE   ESC BACK', W / 2, H - 11, { color: '#8090a8', align: 'center' });
   }
 
   /** A track's outline with its name, length and look (centred at cx). */

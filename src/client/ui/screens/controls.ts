@@ -224,7 +224,7 @@ export class ControlsScreen {
     this.messageTime -= dt;
     drawText(ctx, 'CONTROLS', W / 2, top, { scale: 2, color: '#ffffff', align: 'center' });
     const scale = top + 30 + this.menu.items.length * 22 <= H - 34 ? 2 : 1;
-    this.menu.draw(ctx, W / 2, top + 30, scale, dt);
+    this.menu.draw(ctx, W / 2, top + 30, scale, dt, true, H - 34);
     const c = this.capture;
     const what = this.set === 'pad' ? 'BUTTON' : 'KEY';
     const hint = c

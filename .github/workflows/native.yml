@@ -49,6 +49,26 @@ jobs:
       # did not already do it.
       - run: node scripts/electronInstall.ts
       - run: npm run build:native
+      # electron-builder calls rpmbuild for the .rpm and flatpak-builder for
+      # the Flatpak, which needs the runtimes electron-builder.yml names.
+      - name: Install the Linux packaging tools
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y rpm flatpak flatpak-builder elfutils xvfb
+          # Ubuntu 24.04 denies the unprivileged user namespaces that
+          # Flatpak's sandbox and Chromium's need.
+          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+          sudo flatpak remote-add --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
+          sudo flatpak install -y --noninteractive flathub org.freedesktop.Platform//25.08 \
+            org.freedesktop.Sdk//25.08 org.electronjs.Electron2.BaseApp//25.08
+      - name: Check the iPhone app without signing
+        if: runner.os == 'macOS'
+        run: |
+          npx cap sync ios
+          xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Debug \
+            -destination 'generic/platform=iOS' -derivedDataPath "$RUNNER_TEMP/megacars-ios" \
+            CODE_SIGNING_ALLOWED=NO build
       # macOS builds are signed when the MACOS_CSC_LINK (base64 .p12) and
       # MACOS_CSC_KEY_PASSWORD secrets exist (see the README); everything
       # else, and macOS without the secrets, stays unsigned.
@@ -68,6 +88,9 @@ jobs:
             export CSC_IDENTITY_AUTO_DISCOVERY=false
           fi
           npx electron-builder --publish never
+      - name: Install the Linux packages and start the game
+        if: runner.os == 'Linux'
+        run: scripts/testLinuxPackages.sh
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: megacars-desktop-${{ matrix.os }}
@@ -77,6 +100,8 @@ jobs:
             release/*.exe
             release/*.AppImage
             release/*.deb
+            release/*.rpm
+            release/*.flatpak
             release/*.blockmap
           if-no-files-found: error
 
@@ -142,5 +167,7 @@ jobs:
             artifacts/*.exe
             artifacts/*.AppImage
             artifacts/*.deb
+            artifacts/*.rpm
+            artifacts/*.flatpak
             artifacts/*.apk
             artifacts/*.blockmap

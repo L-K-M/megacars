@@ -1,6 +1,6 @@
 // Where the game server lives. The web build talks to its own origin (the
 // default, VITE_SERVER_ORIGIN unset), exactly as before. A native build
-// (Electron / Android) can be pointed at a server by building with
+// (Electron / Android / iOS) can be pointed at a server by building with
 // VITE_SERVER_ORIGIN=https://example.org: every /api/... request, the game
 // WebSocket and the share/invite links then go there, while static files
 // (music, workers, vendor) stay same-origin. Without it, a native build is
@@ -28,7 +28,7 @@ export function wsUrl(): string {
 /**
  * The public web game. Track links (`?t=CODE`) carry the whole track, so an
  * offline native build shares them there: its own origin (app://megacars,
- * https://localhost) means nothing to whoever gets the link.
+ * https://localhost or capacitor://localhost) means nothing to whoever gets the link.
  */
 export const WEB_GAME_ORIGIN = 'https://megacars.yrsel.nu';
 

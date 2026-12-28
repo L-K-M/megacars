@@ -29,6 +29,7 @@ export class TextBridge {
     }, { passive: false });
     const el = document.createElement('input');
     el.type = 'text';
+    el.hidden = true;
     el.autocomplete = 'off';
     el.autocapitalize = 'characters';
     el.spellcheck = false;
@@ -49,7 +50,10 @@ export class TextBridge {
         this.close();
       }
     });
-    el.addEventListener('blur', () => (this.field = null));
+    el.addEventListener('blur', () => {
+      el.hidden = true;
+      this.field = null;
+    });
     this.input = el;
   }
 
@@ -57,7 +61,9 @@ export class TextBridge {
     return this.field !== null;
   }
 
-  edit(field: TextField): void {
+  edit(field: TextField, label = 'Enter text'): void {
+    this.input.hidden = false;
+    this.input.setAttribute('aria-label', label);
     this.field = field;
     this.input.value = field.get();
     this.input.focus();

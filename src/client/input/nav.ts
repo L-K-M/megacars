@@ -70,16 +70,14 @@ export class Nav {
         this.touch = { id: e.pointerId, y0: y, lastY: y, swiping: false };
         return;
       }
-      [this.state.pointerX, this.state.pointerY] = [x, y];
-      this.clicked = true;
+      this.tap(x, y);
     });
     const lift = (e: PointerEvent) => {
       const t = this.touch;
       if (e.pointerType !== 'touch' || !t || t.id !== e.pointerId) return;
       this.touch = null;
       if (t.swiping || e.type === 'pointercancel') return;
-      [this.state.pointerX, this.state.pointerY] = this.toUi(e.clientX, e.clientY);
-      this.clicked = true;
+      this.tap(...this.toUi(e.clientX, e.clientY));
     };
     canvas.addEventListener('pointerup', lift);
     canvas.addEventListener('pointercancel', lift);
@@ -87,6 +85,12 @@ export class Nav {
       // One notch is about one menu row.
       this.scroll -= Math.sign(e.deltaY) * Math.min(40, Math.abs(e.deltaY) / 4 + 6);
     }, { passive: true });
+  }
+
+  /** Assistive activation uses the same menu hit testing as a tap. */
+  tap(x: number, y: number): void {
+    [this.state.pointerX, this.state.pointerY] = [x, y];
+    this.clicked = true;
   }
 
   /** Read this frame's navigation actions. */
