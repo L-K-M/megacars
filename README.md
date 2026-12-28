@@ -25,7 +25,7 @@
   <img src="https://img.shields.io/badge/node-%3E%3D24-green.svg" alt="Node 24+">
 </p>
 
-**Latest release:** v<!-- version -->0.10.0<!-- /version --> · [Download](https://github.com/L-K-M/megacars/releases/latest)
+**Latest release:** v<!-- version -->0.11.0<!-- /version --> · [Download](https://github.com/L-K-M/megacars/releases/latest)
 
 Megacars is a top-down combat racer inspired by the Amiga classic Super Cars
 II. It is 3D rendered at a low internal resolution (~360 lines) with a
