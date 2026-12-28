@@ -622,6 +622,7 @@ export class App {
       {
         label: () => {
           const c = this.career ?? loadCareer();
+          if (c && isOver(c.cup)) return 'CONTINUE - FINAL STANDINGS';
           return c ? `CONTINUE - DIVISION ${c.division}, RACE ${c.cup.race + 1} OF ${c.cup.tracks.length}` : 'CONTINUE';
         },
         disabled: () => !(this.career ?? loadCareer()),
@@ -629,7 +630,9 @@ export class App {
           this.career = this.career ?? loadCareer();
           if (!this.career) return;
           this.cup = this.career.cup;
-          this.openCupShop(0);
+          // The last race is saved before the player confirms the final standings.
+          if (isOver(this.cup)) this.showAttract('standings');
+          else this.openCupShop(0);
         },
       },
       {

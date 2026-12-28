@@ -117,6 +117,35 @@ describe('career rival', () => {
 });
 
 describe('standings ties', () => {
+  it('only counts wins from this season for the standings and the rival bonus', () => {
+    const c = newCareer();
+    finishSeason(c.cup, 1);
+    humanDrivers(c.cup)[0].profile.wins = 3;
+    endSeason(c);
+
+    const me = humanDrivers(c.cup)[0];
+    const rival = rivalOf(c.cup)!;
+    me.profile.points = rival.profile.points = 50;
+    rival.profile.wins = 1;
+    expect(leader(c.cup)).toBe(rival);
+    expect(duelResult(c.cup, 1)?.won).toBe(false);
+  });
+
+  it('removes wins carried by older saves exactly once, keeping new wins', () => {
+    const c = newCareer();
+    c.season = 2;
+    c.profile.wins = 3;
+    c.cup.race = 2;
+    humanDrivers(c.cup)[0].profile.wins = 4;
+    saveCareer(c);
+
+    const restored = loadCareer()!;
+    expect(humanDrivers(restored.cup)[0].profile.wins).toBe(1);
+    saveCareer(restored);
+    expect(humanDrivers(loadCareer()!.cup)[0].profile.wins).toBe(1);
+  });
+
+
   it('the table, the leader and the grid all break a tie on points by wins', () => {
     const c = newCareer().cup;
     c.drivers.forEach((d) => (d.profile.points = 10));
