@@ -138,7 +138,12 @@ export function priceOf(p: Loadout, item: ShopItem): number | null {
     const next = nextCar(p.car ?? 0);
     return next === null ? null : CAR_MODELS[next].price;
   }
-  if (item === 'repair') return p.damage > 0.005 ? Math.ceil(p.damage * REPAIR_PRICE) : null;
+  if (item === 'repair') {
+    // Damage is saved to four decimals. At $800 for a full repair each
+    // step costs eight cents. Round away binary noise before charging whole dollars.
+    const cents = Math.round(p.damage * REPAIR_PRICE * 100);
+    return p.damage > 0.005 ? Math.ceil(cents / 100) : null;
+  }
   if ((UPGRADES as readonly string[]).includes(item)) {
     const lvl = p[item as Upgrade];
     return lvl >= MAX_LEVEL ? null : UPGRADE_PRICES[item as Upgrade][lvl];
@@ -158,7 +163,7 @@ export function buy(p: Profile, item: ShopItem): string | null {
   if (item === 'repair') {
     if (p.money <= 0) return 'NO MONEY';
     const fix = Math.min(p.damage, p.money / REPAIR_PRICE);
-    p.money -= Math.ceil(fix * REPAIR_PRICE);
+    p.money -= Math.min(price, p.money);
     p.damage = Math.max(0, +(p.damage - fix).toFixed(4));
     return null;
   }

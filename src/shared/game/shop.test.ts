@@ -55,6 +55,24 @@ describe('shop', () => {
     expect(buy(p, 'repair')).toBe('NO MONEY');
   });
 
+  it('never charges more than the remaining cash for a partial repair', () => {
+    const p = { ...newProfile(), damage: 0.5, money: 55 };
+    expect(buy(p, 'repair')).toBeNull();
+    expect(p.money).toBe(0);
+    expect(p.damage).toBeCloseTo(0.5 - 55 / REPAIR_PRICE, 3);
+    expect(buy(p, 'repair')).toBe('NO MONEY');
+  });
+
+  it('quotes and charges the exact price at whole-dollar damage boundaries', () => {
+    for (const [damage, price] of [[0.0175, 14], [0.0176, 15]] as const) {
+      const p = { ...newProfile(), damage, money: 20 };
+      expect(priceOf(p, 'repair')).toBe(price);
+      expect(buy(p, 'repair')).toBeNull();
+      expect(p.money).toBe(20 - price);
+      expect(p.damage).toBe(0);
+    }
+  });
+
   it('sells better cars in order, keeping upgrades and leaving damage behind', () => {
     const p = newProfile();
     p.money = 20_000;
