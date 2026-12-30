@@ -13,7 +13,7 @@ import { applyDamage, stepCarDynamics, type CarState } from './car.ts';
 import { clampSpeed, collideCarWithWalls, collideCars } from './collision.ts';
 import { Ev, pushEvent } from './events.ts';
 import { Btn, NEUTRAL_INPUT, neutralInput, type CarInput } from './input.ts';
-import { resetProgress, updateProgress } from './race.ts';
+import { updateProgress } from './race.ts';
 import { RacePhase, respawnCar, standings, type World } from './world.ts';
 import { fellOff, groundUnder, makeGround, safeRespawnS, stepRamps } from './ramps.ts';
 import { plannedWetness, wetnessAt, wetSurfaces } from './weather.ts';
@@ -129,7 +129,6 @@ export function stepWorld(w: World, track: Track, inputs: readonly (CarInput | u
     } else if (inp.buttons & Btn.Reset && !(car.prevButtons & Btn.Reset) && race.phase === RacePhase.Racing && !car.finished) {
       // The driver asked to be put back on the track.
       respawnCar(car, track, safeRespawnS(track, car.trackS));
-      resetProgress(car, track);
       pushEvent(w.events, Ev.Respawn, car.id, -1, 1, car.x, car.z);
     }
     if (armed) useWeapons(car, inp, w.shots, w.events, !inPitArea(track.pit, car.x, car.z));
