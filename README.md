@@ -239,8 +239,9 @@ need it.
 ### CI
 
 `.github/workflows/native.yml` runs the tests and builds the desktop
-matrix (macOS, Windows, Ubuntu) and the Android APK for pull requests and
-pushes to `main`; pushing a `v*` tag attaches all installers and the APK to
+matrix (Windows, Ubuntu) and the Android APK for pull requests and pushes
+to `main`. The macOS build joins when the workflow is started by hand and
+for releases; pushing a `v*` tag attaches all installers and the APK to
 a GitHub release. The macOS builds are signed when the repository has the
 Actions secrets `MACOS_CSC_LINK` (the certificate and private key as a
 `.p12`, `base64 < cert.p12`) and `MACOS_CSC_KEY_PASSWORD` (its password);
