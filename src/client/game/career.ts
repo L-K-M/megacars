@@ -92,7 +92,7 @@ export function endSeason(c: Career): SeasonResult {
   const rival = duelResult(c.cup, DIVISION_FACTOR[c.division]);
   const old = c.cup;
   const division = c.division;
-  c.profile = { ...me.profile, money: me.profile.money + bonus + (rival?.bonus ?? 0), points: 0, lastEarned: 0 };
+  c.profile = { ...me.profile, money: me.profile.money + bonus + (rival?.bonus ?? 0), points: 0, wins: 0, lastEarned: 0 };
   let outcome: SeasonOutcome;
   if (c.division === 1) {
     if (place === 1) {
@@ -129,6 +129,13 @@ export function loadCareer(): Career | null {
     if (!raw) return null;
     const c = JSON.parse(raw) as Career;
     if (c.version !== 1 || !c.cup || !c.profile) return null;
+    // Older seasons carried the previous win count into every tie-break.
+    // The between-season snapshot still has that baseline, even mid-season.
+    if (c.profile.wins > 0) {
+      const me = humanDrivers(c.cup)[0];
+      me.profile.wins = Math.max(0, me.profile.wins - c.profile.wins);
+      c.profile.wins = 0;
+    }
     // Saves from before rivals: give the season in progress one.
     if (rivalOf(c.cup) === null) setRival(c.cup, pickRival(c.cup, null));
     return c;
