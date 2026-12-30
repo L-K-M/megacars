@@ -6,6 +6,9 @@
 
 import * as THREE from 'three';
 import type { League } from '../../shared/game/leagues.ts';
+import { BodyWear } from './bodyWear.ts';
+import type { EventBuffer } from '../../shared/sim/events.ts';
+import type { CarState } from '../../shared/sim/car.ts';
 import { toon } from './materials.ts';
 import { mergeByMaterial } from './batch.ts';
 import { drawText } from '../ui/font.ts';
@@ -474,6 +477,7 @@ export class CarView {
   private pitch = 0;
   private spin = 0;
   private wrecked = false;
+  private readonly wear = new BodyWear();
   private readonly paints: { mat: THREE.MeshPhongMaterial; color: THREE.Color }[] = [];
 
   /**
@@ -793,6 +797,11 @@ export class CarView {
     this.cone.visible = on && strength > 0;
     (this.cone.material as THREE.MeshBasicMaterial).color.setRGB(0.85 * strength, 0.77 * strength, 0.57 * strength);
     this.headMat.color.setRGB(on ? 4 : 1.6, on ? 3.7 : 1.5, on ? 2.8 : 1.25);
+  }
+
+  showDamage(car: CarState, events: EventBuffer): void {
+    this.wear.step(this.body, car, events);
+    for (const { mat } of this.paints) mat.shininess = 45 - car.damage * 36;
   }
 
   /** A burnt-out shell while wrecked. */

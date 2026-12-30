@@ -122,7 +122,10 @@ export class RaceView {
 
   /** Spawn tyre marks and particles after a simulation step. */
   afterStep(): void {
-    for (const car of this.session.world.cars) this.emitSkids(car);
+    for (const car of this.session.world.cars) {
+      this.emitSkids(car);
+      this.cars[car.id].showDamage(car, this.session.world.events);
+    }
     this.effects.tick(this.session.world);
     this.specials.tick(this.session.world, this.particles);
     this.weather.tick(this.particles);
